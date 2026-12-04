@@ -7,22 +7,19 @@ import { Levels } from './screens/Levels'
 import { Progress } from './screens/Progress'
 import { SkillScreen } from './screens/SkillScreen'
 import { Today } from './screens/Today'
+import { FEATURES } from './features'
+import { Filming } from './screens/Filming'
 import { Icon } from './ui/Icon'
 import { LogSheet, Toast, type LogMode } from './ui/LogSheet'
+import { visibleTabs } from './ui/nav'
 import { href, useRoute } from './ui/router'
-
-const TABS = [
-  { id: '', label: 'Today', icon: 'home' },
-  { id: 'levels', label: 'Levels', icon: 'ladder' },
-  { id: 'progress', label: 'Progress', icon: 'chart' },
-]
 
 export function App() {
   const route = useRoute()
   const [log, setLog] = useState<{ mode: LogMode; drillId: string } | null>(null)
   const logDrill = log?.drillId ?? null
   const setLogDrill = (drillId: string) => setLog({ mode: 'drill', drillId })
-  const logSession = (mode: LogMode) => setLog({ mode, drillId: 'drive-streak' })
+  const logSession = (mode: LogMode) => setLog({ mode: FEATURES.matches ? mode : 'drill', drillId: 'drive-streak' })
   const [toast, setToast] = useState<{ message: string; celebrate: boolean } | null>(null)
   const drill = getDrill(logDrill ?? 'drive-streak')!
   const results = useDrillResults(drill.id)
@@ -32,11 +29,12 @@ export function App() {
   let screen
   if (first === 'skill' && second) screen = <SkillScreen id={second} onLog={setLogDrill} />
   else if (first === 'dev' && second === 'swing') screen = <DevSwing />
+  else if (first === 'film') screen = <Filming />
   else if (first === 'levels') screen = <Levels />
   else if (first === 'progress') screen = <Progress />
   else screen = <Today onLog={setLogDrill} onLogSession={logSession} />
 
-  const activeTab = first === 'skill' ? '' : first
+  const activeTab = first === 'skill' || first === 'film' ? '' : first === 'levels' && !FEATURES.levelsTab ? 'progress' : first
 
   return (
     <MotionConfig reducedMotion="user">
@@ -56,7 +54,7 @@ export function App() {
 
       <div className="tabbar">
         <nav aria-label="Main">
-          {TABS.map((t) => (
+          {visibleTabs().map((t) => (
             <a key={t.id} className="tab" href={href(t.id)} aria-current={activeTab === t.id ? 'page' : undefined}>
               <Icon name={t.icon} size={24} />
               {t.label}
