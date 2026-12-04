@@ -19,5 +19,5 @@
   the focus change and the filming guide; Part B, a feasibility kit run in
   Claude Code on the owner's computer, with a pass bar. In-app analysis is
   designed only after the test passes.
-  **Waits on the owner:** approve the design. Next: `/build video-coaching`
-  on the workhorse tier, then the owner runs the test (`tools/video-test/RUN.md`).
+  Design approved by the owner 2026-12-04. Build in progress (`/build video-coaching`
+  on the workhorse tier), then the owner runs the test (`tools/video-test/RUN.md`).

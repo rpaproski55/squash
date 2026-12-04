@@ -1,4 +1,4 @@
-Status: draft · 2026-12-04 · architect (claude-opus-5-5)
+Status: approved · 2026-12-04 · architect (claude-opus-5-5); approved by the owner
 
 # Video coaching: design
 
