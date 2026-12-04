@@ -1,4 +1,5 @@
 import { DRILLS } from '../content/skills'
+import { FEATURES } from '../features'
 import type { Drill } from '../content/types'
 import { useDrillResults, useLevelSuggestion, useMatches, usePlayerLevel } from '../data/hooks'
 import { MATCH_WINDOW, newestFirst, reasonTrends, record, type ReasonTrend } from '../data/matchStats'
@@ -87,17 +88,17 @@ export function Progress() {
         <h1 className="title-xl">Progress</h1>
       </header>
 
-      {suggestion && <LevelSuggestionCard s={suggestion} onAccept={accept} onDismiss={dismiss} />}
+      {FEATURES.levelSuggestion && suggestion && <LevelSuggestionCard s={suggestion} onAccept={accept} onDismiss={dismiss} />}
 
       {DRILLS.map((d) => <DrillCard key={d.id} drill={d} />)}
 
-      <MatchesCard matches={matches} />
+      {FEATURES.matches && <MatchesCard matches={matches} />}
 
       <section className="card stack" style={{ gap: 12 }}>
         <a className="row" href={href('levels')} style={{ textDecoration: 'none' }}>
           <div style={{ flex: 1 }}>
-            <b>Your level</b>
-            <p className="faint">{level ? `${level}, chosen by you` : 'Not set. Targets follow your scores.'}</p>
+            <b>Your level: {level ?? 'not set'}</b>
+            <p className="faint">{level ? 'Chosen by you. Tap to change it.' : 'Targets follow your scores. Tap to pick one.'}</p>
           </div>
           <Icon name="chevron" />
         </a>

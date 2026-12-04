@@ -15,6 +15,7 @@ const PATHS: Record<string, string> = {
   flat: 'M6 12h12',
   spark: 'M12 3.5l2.2 5.6 5.8.6-4.4 3.9 1.3 5.9L12 16.5l-4.9 3 1.3-5.9L4 9.7l5.8-.6z',
   trash: 'M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12',
+  camera: 'M4 8h3l1.5-2.5h7L17 8h3v11H4zM12 16.5a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4z',
 }
 const FILLED = new Set(['play', 'pause', 'spark'])
 
