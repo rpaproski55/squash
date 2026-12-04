@@ -178,6 +178,11 @@ h1, h2, h3, p { margin: 0; }
   padding: 18px;
 }
 .card.flush { padding: 0; overflow: hidden; }
+.card.hero { background: var(--accent); border-color: transparent; color: var(--accent-ink); }
+.hero .tag { background: color-mix(in srgb, var(--accent-ink) 18%, transparent); color: var(--accent-ink); }
+.hero-line { font-size: 16px; margin-top: 6px; }
+.hero-faint { font-size: 14px; opacity: 0.85; }
+.hero-btn { background: var(--accent-ink); color: var(--accent); align-self: flex-start; }
 .section { display: flex; flex-direction: column; gap: 12px; }
 .section-title { font-size: 19px; font-weight: 750; letter-spacing: -0.01em; }
 

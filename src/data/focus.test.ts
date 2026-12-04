@@ -74,4 +74,10 @@ describe('focus list (PRODUCT_BRIEF section 10)', () => {
     expect(new Set(ids(list)).size).toBe(3)
     expect(list.filter((i) => i.area.id === 'straight-drive')).toHaveLength(1)
   })
+
+  it('with matches off (empty) and no results, the home shows the straight drive as not practised yet', () => {
+    const list = focusList({ matches: [], results: [], level: null, now: NOW })
+    expect(ids(list)).toEqual(['straight-drive'])
+    expect(list[0].reason).toContain('Not practised yet')
+  })
 })
