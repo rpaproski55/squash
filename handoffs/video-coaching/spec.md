@@ -1,4 +1,4 @@
-Status: approved · 2026-12-04 · spec (Claude Opus 5.5, from the owner's answers; approved by the owner)
+Status: approved · 2026-12-04 · spec (Claude Opus 5.5, from the owner's answers; approved by the owner; amended the same day with the focus change below)
 
 # Video coaching
 
@@ -19,17 +19,24 @@ v1 rules it conflicts with (see Constraints).
    plain-language reason tied to moments in my clip ("at 0:14 your drive
    landed in front of the service box").
 3. Each area links to the skill page, animation and drill already in the app,
-   and feeds the home screen's "what to work on today" list.
+   and my latest findings are what the home screen shows.
 4. I can rate each piece of feedback (right, partly right, wrong, with an
    optional note), and those ratings are stored so the coaching can be
    checked and improved over time.
 5. Before anyone else uses it, there is a record showing how often my ratings
    say the feedback was right, so we know whether it is good enough to open
    up.
+6. The app is focused on video coaching. Match logging, the level-change
+   suggestion and the Levels tab are hidden from the app. Their code, tests
+   and any data I already logged are kept, and they can be switched back on
+   later.
+7. Drill score logging and its progress view stay, so I can practise what a
+   finding points me to and log the result.
 
 ## Experience
-1. From Today or a skill page: "Analyse a clip". Pick a video from the phone
-   or record one.
+1. The home screen is video-first: a prominent "Analyse a clip" action, then
+   my latest findings, each linking to its animation and drill. Also
+   reachable from a skill page. Pick a video from the phone or record one.
 2. Simple guidance on filming before upload: where to put the phone (for
    example, behind the court through the glass), how long a clip to send.
 3. A waiting state that shows progress and can be left; the result appears
@@ -38,8 +45,8 @@ v1 rules it conflicts with (see Constraints).
    the reason, and a button to the matching visual and drill. Findings the
    app is unsure about say so.
 5. Under each finding: right / partly / wrong, and an optional note.
-6. The findings join the home focus list alongside loss reasons and drill
-   scores.
+6. The findings replace the old focus list on the home screen. Before my
+   first clip, the home screen explains the feature and how to film.
 
 Phone-first, as the rest of the app.
 
@@ -64,6 +71,8 @@ Phone-first, as the rest of the app.
   (who can see them, how long they are kept).
 
 ## Out of scope
+- Deleting the hidden features (match logging, level-change suggestion,
+  Levels tab). They are switched off, not removed.
 - Skill scores or ratings from video (a later addition the owner wants).
 - Other players, sharing, coaches.
 - Real-time analysis while playing.

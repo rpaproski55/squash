@@ -8,9 +8,11 @@
 - The animation rework, tracked in `docs/animation/`.
 
 ## Next in the brief
-- Step 5, breadth: more skills, drills and animations.
+- On hold: video coaching comes first (brief section 12). Step 5, breadth,
+  follows.
 
 ## Features in progress
-- **video-coaching**: spec approved by the owner 2026-12-04. Next: the
-  design stage (`/design video-coaching`) in a fresh session on the best
-  model `/model` offers.
+- **video-coaching**: spec approved 2026-12-04, then amended the same day:
+  match logging, the level-change suggestion and the Levels tab are hidden
+  and the home screen goes video-first (brief section 12). Design stage in
+  progress in a separate session.

@@ -222,3 +222,17 @@ feature is useful or what the logic should be, so:
 - Where to host it. GitHub Pages is the assumed default.
 - The app's name.
 - The exact level-change rule, once there is real usage to judge it by.
+
+## 12. Focus change (owner, 2026-12-04)
+
+Video coaching becomes the main focus, and the app should get it right
+before anything else grows. Spec: `handoffs/video-coaching/spec.md`.
+
+- Hidden, not deleted: match logging and loss reasons, the level-change
+  suggestion, and the Levels tab. Code, tests and logged data stay so they
+  can return.
+- Kept: skill pages, animations, drills and drill score logging, since video
+  findings point to them.
+- The home screen becomes video-first.
+- The owner accepts the v1 rules this changes: analysis may need a server,
+  a connection and some form of identity. The rest stays offline.
