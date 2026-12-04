@@ -1,4 +1,4 @@
-Status: draft · 2026-12-04 · spec (Claude Opus 5.5, from the owner's answers)
+Status: approved · 2026-12-04 · spec (Claude Opus 5.5, from the owner's answers; approved by the owner)
 
 # Video coaching
 

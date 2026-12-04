@@ -11,6 +11,6 @@
 - Step 5, breadth: more skills, drills and animations.
 
 ## Features in progress
-- **video-coaching**: spec drafted 2026-12-04 from the owner's answers.
-  Waiting on the owner to approve `handoffs/video-coaching/spec.md`, then the
-  design stage runs in a fresh session on the best model `/model` offers.
+- **video-coaching**: spec approved by the owner 2026-12-04. Next: the
+  design stage (`/design video-coaching`) in a fresh session on the best
+  model `/model` offers.
