@@ -14,5 +14,10 @@
 ## Features in progress
 - **video-coaching**: spec approved 2026-12-04, then amended the same day:
   match logging, the level-change suggestion and the Levels tab are hidden
-  and the home screen goes video-first (brief section 12). Design stage in
-  progress in a separate session.
+  and the home screen goes video-first (brief section 12).
+  Design drafted 2026-12-04 (`handoffs/video-coaching/design.md`): Part A,
+  the focus change and the filming guide; Part B, a feasibility kit run in
+  Claude Code on the owner's computer, with a pass bar. In-app analysis is
+  designed only after the test passes.
+  **Waits on the owner:** approve the design. Next: `/build video-coaching`
+  on the workhorse tier, then the owner runs the test (`tools/video-test/RUN.md`).
