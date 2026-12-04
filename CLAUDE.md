@@ -1,3 +1,5 @@
+@AGENTS.md
+
 # Squash app
 
 A guidance-first progress app for squash players. Read `docs/PRODUCT_BRIEF.md`
@@ -17,6 +19,11 @@ match trends (`src/data/matchStats.ts`) and the level-change suggestion
 (`src/data/levelSuggestion.ts`, thresholds in `LEVEL_RULES`). Next in the
 brief: step 5, breadth.
 Choices are logged in `docs/core-loop/DECISIONS.md`.
+
+New features go through the agent framework in `AGENTS.md`: one folder per
+feature in `handoffs/`, and `handoffs/STATUS.md` says where things stand.
+Fable is no longer on the owner's plan; the thinking tier is the best model
+`/model` offers.
 
 - `npm run dev` / `npm run build` / `npm test`. Vite + React + TypeScript,
   `vite-plugin-pwa`, Dexie, Motion, Vitest. Hash routing, relative base, so
