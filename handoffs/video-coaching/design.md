@@ -1,4 +1,4 @@
-Status: approved · 2026-12-04 · architect (claude-opus-5-5); approved by the owner
+Status: built · 2026-12-04 · builder (claude-sonnet-5-5); design approved by the owner, architect (claude-opus-5-5)
 
 # Video coaching: design
 

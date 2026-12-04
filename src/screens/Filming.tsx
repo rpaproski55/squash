@@ -14,10 +14,10 @@ function FilmDiagram() {
       <rect x="220" y="78" width="40" height="36" fill="none" stroke="var(--court-line)" strokeWidth="2" />
       <text x="160" y="40" textAnchor="middle" fontSize="11" fontWeight="700" fill="var(--ink-3)">FRONT WALL</text>
       <rect x="60" y="140" width="200" height="4" fill="var(--ink-3)" opacity="0.5" />
-      <path d="M160 156 L100 62 M160 156 L220 62" stroke="var(--accent)" strokeWidth="2" strokeDasharray="4 4" fill="none" />
-      <rect x="146" y="148" width="28" height="16" rx="4" fill="var(--accent)" />
-      <circle cx="160" cy="156" r="4" fill="var(--accent-ink)" />
-      <text x="160" y="124" textAnchor="middle" fontSize="11" fontWeight="700" fill="var(--ink-3)">BACK WALL (GLASS)</text>
+      <path d="M180 156 L110 62 M180 156 L230 62" stroke="var(--accent)" strokeWidth="2" strokeDasharray="4 4" fill="none" />
+      <rect x="166" y="148" width="28" height="16" rx="4" fill="var(--accent)" />
+      <circle cx="180" cy="156" r="4" fill="var(--accent-ink)" />
+      <text x="60" y="164" fontSize="11" fontWeight="700" fill="var(--ink-3)">BACK WALL</text>
     </svg>
   )
 }
