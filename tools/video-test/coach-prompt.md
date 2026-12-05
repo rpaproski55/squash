@@ -70,7 +70,9 @@ Follow these steps in order.
    at the moments that would prove or disprove it, then look at them. Say what
    the frames show. If they do not support the pattern, drop it.
 4. **Keep only patterns seen at least twice, or once unmistakably.** One
-   unclear instance is not a pattern.
+   unclear instance is not a pattern. **Only report a finding after checking
+   it on zoom frames:** every moment you cite must be one you have looked at on
+   zoom frames. If you have not zoomed in on it, do not report it.
 5. **Rank** by what would help this player most and **keep at most three**.
 
 If after checking nothing clear remains, the verdict is `nothing-clear`. If the

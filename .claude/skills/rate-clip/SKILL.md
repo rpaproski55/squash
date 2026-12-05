@@ -23,7 +23,9 @@ finding; the point is the owner's honest judgement.
 4. Finally ask: "Anything important it missed?" Optional (`missed`).
 5. Write `ratings` (one `FindingRating` per finding, `findingId` matching the
    finding's `id`), `verdictAgree`, `missed` and `ratedAt` (ISO timestamp) into
-   the record. Leave everything else in the file as it is. Check it is valid
+   the record. Write the answers exactly as `right`, `partly` or `wrong`, and
+   `yes`, `partly` or `no`, whatever words the owner used. Leave everything
+   else in the file as it is. Check it is valid
    JSON.
 6. Run `node --experimental-strip-types tools/video-test/score.ts` and show the
    report as it prints. Say how many more clips are needed if it is

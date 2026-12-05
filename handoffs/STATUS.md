@@ -21,10 +21,9 @@
   designed only after the test passes.
   Design approved by the owner 2026-12-04. Built 2026-12-04 (`build-notes.md`):
   Part A and the feasibility kit are done, tests and build green.
-  Reviewed 2026-12-04 (`review.md`): approve with fixes. Part A works at
-  phone width, light and dark; switching matches and the suggestion back on
-  restores them with old data intact. Before round 1: fix F1 (score one round
-  at a time), F2 (every reported moment checked on zoom frames) and F4
-  (validate records) in a workhorse `/build video-coaching` session; F3 and
-  F5–F9 are small and can go in the same session. Then the owner runs the
-  test per `tools/video-test/RUN.md` and records it in `feasibility.md`.
+  Reviewed 2026-12-04 (`review.md`): approve with fixes. The owner chose a
+  simpler path (2026-12-05): only two fixes were made (report a finding only
+  after checking it on zoom frames; save ratings as exact words). The other
+  review findings are deferred. Next: the owner films 4 or 5 clips and runs
+  `/analyse-clip` and `/rate-clip` per `tools/video-test/RUN.md`. If a second
+  round ever runs, move the old records out of `.video-test/record/` first.
