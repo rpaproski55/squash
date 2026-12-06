@@ -24,6 +24,9 @@
   Reviewed 2026-12-04 (`review.md`): approve with fixes. The owner chose a
   simpler path (2026-12-05): only two fixes were made (report a finding only
   after checking it on zoom frames; save ratings as exact words). The other
-  review findings are deferred. Next: the owner films 4 or 5 clips and runs
-  `/analyse-clip` and `/rate-clip` per `tools/video-test/RUN.md`. If a second
-  round ever runs, move the old records out of `.video-test/record/` first.
+  review findings are deferred.
+  Feasibility round 1 run 2026-12-06 in a cloud session: 4 clips, 8 findings,
+  **pass** (narrow; see `feasibility.md`). Coach notes written from the
+  ratings (`tools/video-test/coach-notes.md`), applied from the next round.
+  Next: `/design` for the in-app analysis (design.md section 6 is the
+  starting point).
