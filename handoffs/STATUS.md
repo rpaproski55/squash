@@ -28,5 +28,8 @@
   Feasibility round 1 run 2026-12-06 in a cloud session: 4 clips, 8 findings,
   **pass** (narrow; see `feasibility.md`). Coach notes written from the
   ratings (`tools/video-test/coach-notes.md`), applied from the next round.
-  Next: `/design` for the in-app analysis (design.md section 6 is the
-  starting point).
+  Owner chose to prototype the in-app analysis as a Claude artifact on their
+  own plan (design.md section 6b). Built 2026-12-06:
+  `tools/video-test/artifact/` (page template + build script). Published as a
+  private artifact; tested with a stubbed Claude and a synthetic video, not
+  yet on a real clip. Next: owner runs real clips through it.

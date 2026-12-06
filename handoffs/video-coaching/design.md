@@ -532,6 +532,51 @@ Recorded so the next design session starts from it; the owner decides then.
 - Cheaper interim the owner declined for now: a manual bridge (export a frame
   pack, run `/analyse-clip`, import the JSON).
 
+## 6b. Prototype as a Claude artifact (approved by the owner 2026-12-06)
+
+Round 1 passed. The owner chose to prototype in-app analysis as a Claude
+artifact, opened in the Claude desktop app, instead of the server in
+section 6. It replaces section 6 for now; section 6 stays the route for
+putting analysis inside the squash PWA later.
+
+Owner decisions: results may arrive while the page is open (leaving and
+coming back comes later); one user, no passcode; no API key, analysis runs on
+the owner's own plan through the artifact's `sample` capability.
+
+**Flow (one clip).**
+1. Pick a video file; fill in who you are (clothing), kind (rally, drill,
+   game), level (optional) and "what do you expect?" (optional, asked first).
+2. On the device, a `<video>` and a canvas cut contact sheets: 3x3 tiles,
+   time burned on each tile, 3 tiles a second. If the clip needs more sheets
+   than `sample.limits().images.maxCount` allows, tiles are spaced further
+   apart to fit. The video is never uploaded.
+3. Call 1 (`sample.json`, `modelTier: "complex"`, sheets as images): the
+   coaching prompt and coach notes, verbatim, plus "do method steps 1 and 2;
+   reply with rallies and up to 5 candidate patterns, each with the zoom
+   windows (at most 2 s) that would prove or disprove it". At most 8 windows.
+4. The page cuts each window at 4 frames a second into 2x2 grids (large
+   tiles, time on each) and sends them in call 2 with call 1's notes: "do
+   method steps 3 to 5; every cited moment must lie in a window you were
+   shown; reply with verdict, findings and cannotSee". The page fills the
+   bookkeeping fields of `Analysis` itself.
+5. Results: findings with moment chips that seek the video, then the same
+   rating questions as `/rate-clip`. Records (`RatedClip`, no media) go to
+   the artifact's `db`, so a Claude session can read them back.
+6. A running report uses the `accuracy()` rules and pass bar, scored only
+   on the newest prompt version (review F1).
+
+**Files.** `tools/video-test/artifact/page.html` (template) and `build.mjs`,
+which injects `coach-prompt.md` and `coach-notes.md` verbatim, so the
+`promptVersion` (sha-256 of the two, first 8 hex) matches the files. The
+built page is published as an artifact, not committed.
+
+**Not in the prototype:** leaving and coming back, more than one user, links
+into the squash PWA, skill pages from findings.
+
+**Risks.** iPhone HEVC `.mov` may not decode in every viewer (the page says
+to re-export as "Most Compatible"); the per-call image cap is only known at
+run time; each clip spends two complex-tier calls of the owner's usage.
+
 ## 7. Privacy
 
 - Clips stay on the owner's computer. Frames go to Anthropic only through

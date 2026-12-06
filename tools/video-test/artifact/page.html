@@ -1,0 +1,379 @@
+<title>Squash Clip Coach</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday tool: a coach's tape-review sheet
+   IDEA the clip on the left like a review monitor, the coach's sheet beside it
+   PICTURE the player's own video, large, with finding markers on a court-red timeline
+   COLOUR warm court white ground, ink, court-line red accent, maple support
+   TYPE Inter Tight 700 for titles, Inter for text
+   LAYOUT laptop: video left 60%, sheet right; phone: title, video, sheet stacked */
+:root{color-scheme:light dark;--bg:light-dark(#fbf9f5,#141312);--ink:light-dark(#1c1a17,#efebe4);--soft:light-dark(#6b645a,#a9a197);--line:light-dark(#e4ddd1,#2f2b27);--panel:light-dark(#ffffff,#1d1b19);--red:light-dark(#c8102e,#ff5a6e);--maple:light-dark(#e8d3a9,#4a3d27);--ok:light-dark(#1f7a4d,#5fd49a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1320px;margin:0 auto}
+h1{font:700 clamp(30px,4vw,44px)/1.05 "Inter Tight",Inter,sans-serif;letter-spacing:-.02em;margin:0 0 6px}
+h2{font:700 22px/1.2 "Inter Tight",Inter,sans-serif;margin:0 0 10px}
+.lede{color:var(--soft);margin:0 0 20px;max-width:62ch}
+.grid{display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.grid{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}}
+.monitor{background:#0d0c0b;border-radius:14px;overflow:hidden;aspect-ratio:16/9;display:grid;place-items:center;position:relative}
+.monitor video{width:100%;height:100%;object-fit:contain;display:block}
+.drop{color:#e9e4da;text-align:center;padding:24px}
+.drop b{display:block;font:700 22px "Inter Tight",sans-serif;margin-bottom:6px}
+.tl{position:relative;height:28px;margin-top:10px;border-radius:6px;background:var(--maple)}
+.tl i{position:absolute;top:4px;bottom:4px;width:4px;margin-left:-2px;border-radius:2px;background:var(--red);cursor:pointer}
+.tl .z{position:absolute;top:0;bottom:0;background:color-mix(in srgb,var(--red) 18%,transparent)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.stack{display:grid;gap:14px}
+label{font-weight:600;font-size:14px;display:block;margin-bottom:4px}
+input[type=text],select,textarea{width:100%;font:16px Inter,sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+textarea{min-height:64px;resize:vertical}
+.hint{color:var(--soft);font-size:14px;margin:4px 0 0}
+.btn{font:600 16px Inter,sans-serif;border:0;border-radius:999px;padding:12px 20px;min-height:44px;cursor:pointer;background:var(--red);color:#fff}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.steps li{display:flex;gap:10px;align-items:baseline;color:var(--soft)}
+.steps li::before{content:"";flex:none;width:10px;height:10px;border-radius:50%;border:2px solid var(--line);transform:translateY(1px)}
+.steps li.on{color:var(--ink);font-weight:600}.steps li.on::before{border-color:var(--red);background:var(--red);animation:pulse 1s infinite alternate}
+.steps li.done{color:var(--ink)}.steps li.done::before{border-color:var(--ok);background:var(--ok)}
+@keyframes pulse{to{opacity:.35}}
+@media(prefers-reduced-motion:reduce){.steps li.on::before{animation:none}}
+.find{border-top:1px solid var(--line);padding-top:14px}
+.find:first-child{border-top:0;padding-top:0}
+.find h3{font:700 19px/1.25 "Inter Tight",sans-serif;margin:0 0 4px}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 9px;border-radius:999px;background:var(--maple);margin-left:6px;vertical-align:2px}
+.tag.unsure{background:color-mix(in srgb,var(--red) 16%,transparent);color:var(--red)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{font:600 14px Inter,sans-serif;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:6px 12px;cursor:pointer;min-height:36px}
+.chip span{font-weight:400;color:var(--soft)}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.seg button{font:600 14px Inter,sans-serif;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:8px 12px;min-height:40px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.q{font-size:14px;color:var(--soft);margin-top:8px}
+.err{color:var(--red);font-weight:600}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td.n{font-variant-numeric:tabular-nums;text-align:right}
+.result{font:700 26px "Inter Tight",sans-serif;margin:6px 0}
+.result.pass{color:var(--ok)}.result.fail{color:var(--red)}
+.cant{color:var(--soft);font-size:14px;margin:10px 0 0;padding-left:18px}
+</style>
+
+<div class="band">
+  <h1>Squash clip coach</h1>
+  <p class="lede">Pick a clip of your squash. Frames are cut on this device, Claude looks at them on your plan, and you rate what it says. The video itself is never uploaded.</p>
+
+  <div class="grid">
+    <div>
+      <div class="monitor" id="monitor">
+        <div class="drop" id="drop"><b>Choose a clip</b>Filmed from behind the court, up to 3 minutes.</div>
+        <video id="player" controls playsinline hidden></video>
+      </div>
+      <div class="tl" id="tl" hidden></div>
+      <p class="hint" id="clipInfo"></p>
+    </div>
+
+    <div class="stack">
+      <form class="panel stack" id="setup">
+        <div><label for="file">Clip</label><input type="file" id="file" accept="video/*"><p class="hint">iPhone clips that won't load: export as "Most Compatible" (H.264).</p></div>
+        <div><label for="player-desc">Which player are you?</label><input type="text" id="player-desc" placeholder="e.g. long black hair, navy shirt, light shorts"></div>
+        <div><label for="kind">What is it?</label><select id="kind"><option value="rally">A rally in a game</option><option value="game">Several rallies</option><option value="drill">A drill</option></select></div>
+        <div><label for="level">Your level (optional)</label><select id="level"><option value="">Not set</option><option>2.0</option><option>2.5</option><option>3.0</option><option selected>3.5</option><option>4.0</option><option>4.5</option><option>5.0</option><option>5.5</option><option>6.0</option></select></div>
+        <div><label for="view">Camera</label><select id="view"><option value="behind">Behind the back wall</option><option value="side">Side</option><option value="above">High up</option><option value="other">Other</option></select></div>
+        <div><label for="expect">What do you expect it to find? (optional)</label><textarea id="expect" placeholder="Write it before you see the result."></textarea></div>
+        <button class="btn" id="go" type="submit" disabled>Analyse clip</button>
+        <p class="hint" id="avail"></p>
+      </form>
+
+      <div class="panel" id="work" hidden>
+        <h2>Analysing</h2>
+        <ol class="steps" id="steps">
+          <li>Cutting contact sheets</li>
+          <li>Claude skims the rally</li>
+          <li>Cutting close-up frames</li>
+          <li>Claude checks the close-ups</li>
+        </ol>
+        <p class="hint" id="workNote">Keep this page open. About 1 to 3 minutes.</p>
+        <button class="btn ghost" id="stop" type="button">Stop</button>
+      </div>
+
+      <div class="panel" id="out" hidden>
+        <h2 id="outTitle">Findings</h2>
+        <div class="stack" id="finds"></div>
+        <ul class="cant" id="cant"></ul>
+        <div class="stack" id="rate" style="margin-top:16px"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="band">
+  <h2>How it's doing</h2>
+  <p class="lede" id="reportNote">Scored on your ratings for the current coaching version. Pass bar from the feasibility test.</p>
+  <div class="grid">
+    <div class="scroll" id="report"></div>
+    <div class="scroll" id="history"></div>
+  </div>
+</div>
+
+<script>
+{
+const PROMPT = /*__PROMPT__*/"";
+const NOTES = /*__NOTES__*/"";
+const BAR = {minClips:3,minFindings:8,rightOrPartly:.75,right:.4,moments:.8,maxHighConfidenceWrong:0,maxDisagreedVerdicts:1};
+const AREAS = ['straight-drive','consistency','front-court','movement-t','width','serve-return','fitness','patience','other'];
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const mmss = (t) => { const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + s.toFixed(1).padStart(4, '0'); };
+const short = (t) => { const m = Math.floor(t / 60), s = Math.round(t - m * 60); return m + ':' + String(s).padStart(2, '0'); };
+
+let sample = null, db = null, maxImages = 20, file = null, url = null, ctl = null, current = null, records = [];
+const player = $('player');
+
+async function promptVersion() {
+  try {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(PROMPT + NOTES));
+    return [...new Uint8Array(buf)].slice(0, 4).map((b) => b.toString(16).padStart(2, '0')).join('');
+  } catch { let h = 0; for (const c of PROMPT + NOTES) h = (h * 31 + c.charCodeAt(0)) | 0; return 'x' + (h >>> 0).toString(16).slice(0, 7); }
+}
+
+async function boot() {
+  sample = await claude.use('sample');
+  db = await claude.use('db');
+  if (!sample) { $('avail').textContent = 'Claude is not available in this view. Open the page in the Claude app or on claude.ai.'; return; }
+  const lim = await sample.limits().catch(() => null);
+  if (!lim?.images) { $('avail').textContent = 'This view cannot send images to Claude, so clips cannot be analysed here.'; sample = null; return; }
+  maxImages = Math.max(4, Math.min(20, lim.images.maxCount));
+  $('avail').textContent = 'Uses your Claude plan: two calls per clip. ' + (db ? 'Ratings are saved with this page.' : 'Ratings cannot be saved in this view.');
+  ready();
+  if (db) listen();
+}
+
+function ready() { $('go').disabled = !(sample && file && $('player-desc').value.trim()); }
+$('player-desc').addEventListener('input', ready);
+$('file').addEventListener('change', () => {
+  file = $('file').files[0] || null;
+  if (url) URL.revokeObjectURL(url);
+  if (!file) return ready();
+  url = URL.createObjectURL(file);
+  player.src = url; player.hidden = false; $('drop').hidden = true;
+  player.onloadedmetadata = () => { $('clipInfo').textContent = file.name + ' · ' + short(player.duration) + (player.duration > 180 ? ' · too long, trim to under 3 minutes' : ''); ready(); };
+  player.onerror = () => { $('clipInfo').textContent = 'This video will not play here. Export it as "Most Compatible" (H.264) and pick it again.'; file = null; ready(); };
+});
+
+// Frame cutting on a second, hidden video so the visible player stays free.
+function grabber() {
+  return new Promise((res, rej) => {
+    const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = url;
+    v.onloadeddata = () => res(v); v.onerror = () => rej(new Error('decode'));
+  });
+}
+function seek(v, t) { return new Promise((res) => { const on = () => { v.removeEventListener('seeked', on); res(); }; v.addEventListener('seeked', on); v.currentTime = Math.max(0, Math.min(t, v.duration - 0.05)); }); }
+async function grid(v, times, cols, tileW, label) {
+  const tileH = Math.round(tileW * v.videoHeight / v.videoWidth), rows = Math.ceil(times.length / cols);
+  const c = document.createElement('canvas'); c.width = cols * tileW; c.height = rows * tileH;
+  const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height);
+  for (let i = 0; i < times.length; i++) {
+    if (ctl?.signal.aborted) throw { code: 'cancelled' };
+    await seek(v, times[i]);
+    const x = (i % cols) * tileW, y = Math.floor(i / cols) * tileH;
+    g.drawImage(v, x, y, tileW, tileH);
+    const txt = (label ? label + ' ' : '') + mmss(times[i]);
+    g.font = '600 ' + Math.round(tileW / 22) + 'px sans-serif';
+    const w = g.measureText(txt).width + 14, h = Math.round(tileW / 22) + 12;
+    g.fillStyle = 'rgba(0,0,0,.65)'; g.fillRect(x, y, w, h); g.fillStyle = '#fff'; g.fillText(txt, x + 7, y + h - 8);
+  }
+  return new Promise((res) => c.toBlob(res, 'image/jpeg', 0.85));
+}
+
+function step(i) { [...$('steps').children].forEach((li, k) => { li.className = k < i ? 'done' : k === i ? 'on' : ''; }); }
+
+const header = () => PROMPT + '\n' + NOTES + '\n\n---\n';
+function context(dur, meta) {
+  return 'The player to coach: ' + meta.player + '. Clip kind: ' + meta.kind + '. Level: ' + (meta.level || 'not given (judge as a keen club player)') + '. Camera: ' + meta.view + '. Clip length: ' + dur.toFixed(1) + ' s.\n';
+}
+
+async function analyse(e) {
+  e.preventDefault();
+  const v0 = player.duration;
+  if (!(v0 > 0) || v0 > 180) return;
+  const meta = { player: $('player-desc').value.trim(), kind: $('kind').value, level: $('level').value || null, view: $('view').value, expect: $('expect').value.trim() };
+  ctl = new AbortController();
+  const started = Date.now();
+  $('setup').hidden = true; $('work').hidden = false; $('out').hidden = true; $('workNote').textContent = 'Keep this page open. About 1 to 3 minutes.';
+  try {
+    const v = await grabber(), dur = v.duration;
+    // Pass 1: contact sheets, 3x3, 3 a second unless that needs more images than one call takes.
+    step(0);
+    let every = 1 / 3; if (Math.ceil(dur / (9 * every)) > maxImages) every = dur / (9 * maxImages);
+    const sheets = [], lines = [];
+    for (let s = 0; s < dur; s += 9 * every) {
+      const times = []; for (let k = 0; k < 9 && s + k * every < dur; k++) times.push(s + k * every);
+      sheets.push(await grid(v, times, 3, 640));
+      lines.push('Image ' + sheets.length + ': ' + mmss(times[0]) + ' to ' + mmss(times[times.length - 1]) + ', 3x3 tiles left to right, top to bottom, every ' + every.toFixed(2) + ' s; each tile shows its time.');
+    }
+    step(1);
+    const p1 = await sample.json(header() + 'HOW THIS RUN WORKS. You cannot request frames yourself; this is pass 1 of 2 and the page cuts the frames for you. For this pass, ignore section 7\'s output format.\n' + context(dur, meta) +
+      'The images are contact sheets in time order:\n' + lines.join('\n') +
+      '\n\nDo method steps 1 and 2 only. Then choose up to 8 zoom windows, each at most 2 seconds, that would best prove or disprove your candidates; pass 2 shows each window at 4 frames a second, full size.\n' +
+      'Reply with only JSON: {"reps":[{"start":number,"end":number,"note":string}],"candidates":[{"pattern":string,"areaId":string,"windows":[{"start":number,"end":number,"look":string}]}],"unusable":null or string}',
+      { images: sheets, modelTier: 'complex', signal: ctl.signal, cache: false });
+    let analysis;
+    const base = { schema: 1, clipId: '', clipSeconds: +dur.toFixed(2), view: meta.view, kind: meta.kind, player: meta.player, level: meta.level, ownerExpectation: meta.expect || undefined, model: 'artifact sample (complex tier)', promptVersion: await promptVersion(), createdAt: new Date().toISOString() };
+    base.clipId = (file.name.replace(/\.[^.]+$/, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'clip') + '-' + Date.now().toString(36);
+    const wins = [];
+    for (const c of (p1?.candidates || [])) for (const w of (c.windows || [])) {
+      let a = Math.max(0, Number(w.start)), b = Math.min(dur, Number(w.end));
+      if (!(b > a)) continue; if (b - a > 2) b = a + 2;
+      if (wins.length < 8) wins.push({ start: a, end: b, look: String(w.look || c.pattern || '') });
+    }
+    if (p1?.unusable || !wins.length) {
+      analysis = { ...base, verdict: p1?.unusable ? 'unusable' : 'nothing-clear', findings: [], cannotSee: p1?.unusable ? [String(p1.unusable)] : [], framesSeen: { sheets: sheets.length, zoom: 0 } };
+    } else {
+      // Pass 2: each window at 4 frames a second, 2x2 grids; 3x3 if that would exceed the image cap.
+      step(2);
+      const perWin = wins.map((w) => { const t = []; for (let x = w.start; x <= w.end + 1e-6; x += 0.25) t.push(+x.toFixed(2)); return t; });
+      const frames = perWin.reduce((n, t) => n + t.length, 0);
+      let cols = 2, per = 4; if (perWin.reduce((n, t) => n + Math.ceil(t.length / 4), 0) > maxImages) { cols = 3; per = 9; }
+      const zooms = [], zl = [];
+      for (let i = 0; i < wins.length; i++) for (let k = 0; k < perWin[i].length; k += per) {
+        if (zooms.length >= maxImages) break;
+        const t = perWin[i].slice(k, k + per);
+        zooms.push(await grid(v, t, cols, cols === 2 ? 960 : 640, 'W' + (i + 1)));
+        zl.push('Image ' + zooms.length + ': window ' + (i + 1) + ' (' + mmss(wins[i].start) + ' to ' + mmss(wins[i].end) + ', check: ' + wins[i].look + '), frames ' + t.map(mmss).join(', ') + ', left to right, top to bottom.');
+      }
+      step(3);
+      const p2 = await sample.json(header() + 'HOW THIS RUN WORKS. Pass 2 of 2. You cannot request more frames.\n' + context(dur, meta) +
+        'In pass 1 you skimmed contact sheets of the whole clip and wrote:\n' + JSON.stringify(p1).replace(/</g, '') +
+        '\n\nThe images now are zoom frames:\n' + zl.join('\n') +
+        '\n\nDo method steps 3 to 5. Every moment you cite must lie inside a window shown here; drop any candidate these frames do not support.\n' +
+        'Reply with only JSON: {"verdict":"findings"|"nothing-clear"|"unusable","findings":[{"id":"f1","areaId":string,"title":string,"reason":string,"moments":[{"t":seconds,"note":string}],"confidence":"high"|"medium"|"low"}],"cannotSee":[string]}',
+        { images: zooms, modelTier: 'complex', signal: ctl.signal, cache: false });
+      const findings = (Array.isArray(p2?.findings) ? p2.findings : []).slice(0, 3).map((f, i) => ({
+        id: 'f' + (i + 1), areaId: AREAS.includes(f.areaId) ? f.areaId : 'other', title: String(f.title || 'Finding'), reason: String(f.reason || ''),
+        moments: (Array.isArray(f.moments) ? f.moments : []).slice(0, 4).map((m) => ({ t: +Number(m.t).toFixed(2) || 0, note: String(m.note || '') })),
+        confidence: ['high', 'medium', 'low'].includes(f.confidence) ? f.confidence : 'low',
+      }));
+      const verdict = findings.length ? 'findings' : (p2?.verdict === 'unusable' ? 'unusable' : 'nothing-clear');
+      analysis = { ...base, verdict, findings, cannotSee: (Array.isArray(p2?.cannotSee) ? p2.cannotSee : []).map(String).slice(0, 6), framesSeen: { sheets: sheets.length, zoom: Math.min(frames, zooms.length * per) } };
+      analysis.zoomWindows = wins.map((w) => ({ start: w.start, end: w.end }));
+    }
+    analysis.minutesTaken = Math.max(1, Math.round((Date.now() - started) / 60000));
+    current = { analysis, ratings: [], ratedAt: '' };
+    if (db) await db.collection('clips').doc(analysis.clipId).set(JSON.parse(JSON.stringify(current))).catch(() => {});
+    show(current);
+  } catch (err) {
+    $('work').hidden = true; $('setup').hidden = false;
+    $('avail').className = 'hint err';
+    $('avail').textContent = err?.code === 'cancelled' ? 'Stopped.' : err?.code === 'rate_limited' ? 'Usage limit reached. Try again later.' : err?.code === 'not_granted' ? 'Claude was not allowed for this page.' : err?.message === 'decode' ? 'This video could not be read. Export it as "Most Compatible" (H.264).' : 'Something went wrong (' + (err?.code || err?.message || 'unknown') + '). Try again.';
+  }
+}
+$('setup').addEventListener('submit', analyse);
+$('stop').addEventListener('click', () => ctl?.abort());
+
+function seekTo(t) { player.currentTime = Math.max(0, t - 0.5); player.pause(); player.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+
+function show(rec) {
+  const a = rec.analysis;
+  $('work').hidden = true; $('out').hidden = false;
+  $('outTitle').textContent = a.verdict === 'findings' ? 'What to work on' : a.verdict === 'unusable' ? 'Could not judge this clip' : 'Nothing clear to fix';
+  const tl = $('tl'); tl.replaceChildren(); tl.hidden = false;
+  for (const w of (a.zoomWindows || [])) { const z = el('span', 'z'); z.style.left = (100 * w.start / a.clipSeconds) + '%'; z.style.width = (100 * (w.end - w.start) / a.clipSeconds) + '%'; tl.append(z); }
+  const finds = $('finds'); finds.replaceChildren();
+  for (const f of a.findings) {
+    const box = el('div', 'find'), h = el('h3', null, f.title);
+    h.append(el('span', 'tag' + (f.confidence === 'low' ? ' unsure' : ''), f.confidence === 'low' ? 'Unsure' : f.confidence + ' confidence'));
+    box.append(h, el('p', null, f.reason));
+    const chips = el('div', 'chips');
+    for (const m of f.moments) {
+      const b = el('button', 'chip', mmss(m.t).replace(/\.0$/, '') + ' '); b.type = 'button'; b.append(el('span', null, m.note)); b.onclick = () => seekTo(m.t); chips.append(b);
+      const mark = el('i'); mark.style.left = (100 * m.t / a.clipSeconds) + '%'; mark.title = f.title + ' ' + short(m.t); mark.onclick = () => seekTo(m.t); tl.append(mark);
+    }
+    box.append(chips); finds.append(box);
+  }
+  const cant = $('cant'); cant.replaceChildren();
+  for (const c of a.cannotSee) cant.append(el('li', null, 'Could not see: ' + c));
+  rating(rec);
+}
+
+function seg(options, onPick) {
+  const s = el('div', 'seg'); let val = null;
+  for (const [v, t] of options) { const b = el('button', null, t); b.type = 'button'; b.setAttribute('aria-pressed', 'false'); b.onclick = () => { val = v; [...s.children].forEach((x) => x.setAttribute('aria-pressed', String(x === b))); onPick(v); }; s.append(b); }
+  return s;
+}
+function rating(rec) {
+  const a = rec.analysis, box = $('rate'), pick = {};
+  box.replaceChildren(el('h2', null, 'Rate it'), el('p', 'hint', 'Watch each moment first. Be strict: a pile of "partly" is useful too.'));
+  const save = el('button', 'btn', 'Save ratings'); save.type = 'button'; save.disabled = true;
+  const check = () => { save.disabled = a.verdict === 'findings' ? !a.findings.every((f) => pick[f.id]?.rating && pick[f.id]?.momentsCheck) : pick.agree === undefined; };
+  for (const f of a.findings) {
+    pick[f.id] = {};
+    const row = el('div'); row.append(el('b', null, f.title), el('div', 'q', 'Was it right?'), seg([['right', 'Right'], ['partly', 'Partly'], ['wrong', 'Wrong']], (v) => { pick[f.id].rating = v; check(); }),
+      el('div', 'q', 'Do the moments show it?'), seg([['yes', 'Yes'], ['partly', 'Partly'], ['no', 'No']], (v) => { pick[f.id].momentsCheck = v; check(); }));
+    const note = el('input'); note.type = 'text'; note.placeholder = 'Note (optional)'; note.oninput = () => { pick[f.id].note = note.value.trim(); }; row.append(note); box.append(row);
+  }
+  if (a.verdict !== 'findings') box.append(el('div', 'q', 'Do you agree?'), seg([[true, 'Agree'], [false, 'Disagree']], (v) => { pick.agree = v; check(); }));
+  const missed = el('textarea'); missed.placeholder = 'Anything important it missed? (optional)';
+  const msg = el('p', 'hint');
+  save.onclick = async () => {
+    rec.ratings = a.findings.map((f) => ({ findingId: f.id, rating: pick[f.id].rating, momentsCheck: pick[f.id].momentsCheck, ...(pick[f.id].note ? { note: pick[f.id].note } : {}) }));
+    if (pick.agree !== undefined) rec.verdictAgree = pick.agree;
+    if (missed.value.trim()) rec.missed = missed.value.trim();
+    rec.ratedAt = new Date().toISOString();
+    save.disabled = true; msg.textContent = 'Saving...';
+    try { if (!db) throw 0; await db.collection('clips').doc(a.clipId).set(JSON.parse(JSON.stringify(rec))); msg.textContent = 'Saved. Pick another clip to keep going.'; }
+    catch { msg.textContent = 'Could not save here. The ratings count only on this screen.'; records = records.concat([rec]); report(); }
+    const again = el('button', 'btn ghost', 'Analyse another clip'); again.type = 'button'; again.onclick = () => { $('out').hidden = true; $('setup').hidden = false; $('expect').value = ''; $('avail').className = 'hint'; }; box.append(again);
+  };
+  box.append(missed, save, msg);
+}
+
+function accuracy(clips) {
+  const rated = clips.filter((c) => c.ratedAt), usable = rated.filter((c) => c.analysis.verdict !== 'unusable');
+  let right = 0, partly = 0, wrong = 0, mom = 0, hw = 0;
+  for (const c of rated) for (const r of c.ratings || []) {
+    const f = c.analysis.findings.find((x) => x.id === r.findingId); if (!f) continue;
+    if (r.rating === 'right') right++; else if (r.rating === 'partly') partly++; else wrong++;
+    mom += r.momentsCheck === 'yes' ? 1 : r.momentsCheck === 'partly' ? .5 : 0;
+    if (r.rating === 'wrong' && f.confidence === 'high') hw++;
+  }
+  const n = right + partly + wrong, dis = rated.filter((c) => c.analysis.verdict !== 'findings' && c.verdictAgree === false).length;
+  const rp = n ? (right + partly) / n : null, rs = n ? right / n : null, ms = n ? mom / n : null, reasons = [];
+  let result;
+  if (usable.length < BAR.minClips || n < BAR.minFindings) { result = 'inconclusive'; if (usable.length < BAR.minClips) reasons.push('Rate ' + (BAR.minClips - usable.length) + ' more usable clip(s)'); if (n < BAR.minFindings) reasons.push((BAR.minFindings - n) + ' more finding(s) needed'); }
+  else { if (rp < BAR.rightOrPartly) reasons.push('Right or partly right below 75%'); if (rs < BAR.right) reasons.push('Fully right below 40%'); if (ms < BAR.moments) reasons.push('Moments show the claim below 80%'); if (hw > BAR.maxHighConfidenceWrong) reasons.push('A high-confidence finding was wrong'); if (dis > BAR.maxDisagreedVerdicts) reasons.push('Too many verdicts disagreed with'); result = reasons.length ? 'fail' : 'pass'; }
+  return { clips: rated.length, usable: usable.length, n, right, partly, wrong, rp, rs, ms, hw, dis, result, reasons };
+}
+const pct = (x) => x == null ? 'n/a' : Math.round(x * 100) + '%';
+async function report() {
+  const pv = await promptVersion(), mine = records.filter((r) => r.analysis?.promptVersion === pv), r = accuracy(mine);
+  const rows = [['Clips rated', r.clips + ' (' + r.usable + ' usable)', '3+'], ['Findings rated', r.n, '8+'], ['Right or partly right', pct(r.rp), '75%+'], ['Fully right', pct(r.rs), '40%+'], ['Moments show the claim', pct(r.ms), '80%+'], ['High-confidence wrong', r.hw, '0'], ['Verdicts disagreed with', r.dis, '1 at most']];
+  const box = $('report'); box.replaceChildren(el('div', 'result ' + r.result, r.result === 'pass' ? 'Passing' : r.result === 'fail' ? 'Failing' : 'Not enough yet'));
+  const t = el('table'); const hd = el('tr'); ['Measure', 'Now', 'Bar'].forEach((x) => hd.append(el('th', null, x))); t.append(hd);
+  for (const [a, b, c] of rows) { const tr = el('tr'); tr.append(el('td', null, a), el('td', 'n', String(b)), el('td', null, c)); t.append(tr); }
+  box.append(t); for (const x of r.reasons) box.append(el('p', 'hint', x));
+  $('reportNote').textContent = 'Coaching version ' + pv + '. Scored on your ratings for this version only; earlier versions are kept but not counted.';
+  const h = $('history'); h.replaceChildren(el('h2', null, 'Clips'));
+  if (!records.length) { h.append(el('p', 'hint', 'No clips analysed yet.')); return; }
+  const ht = el('table'); const hh = el('tr'); ['Date', 'Clip', 'Result', 'Rated'].forEach((x) => hh.append(el('th', null, x))); ht.append(hh);
+  for (const c of [...records].sort((a, b) => (b.analysis?.createdAt || '').localeCompare(a.analysis?.createdAt || '')).slice(0, 30)) {
+    const a = c.analysis || {}, tr = el('tr');
+    tr.append(el('td', null, (a.createdAt || '').slice(5, 10)), el('td', null, (a.clipId || '').replace(/-[a-z0-9]+$/, '')), el('td', null, a.verdict === 'findings' ? a.findings.length + ' finding(s)' : a.verdict), el('td', null, c.ratedAt ? 'yes' : 'no'));
+    ht.append(tr);
+  }
+  h.append(ht);
+}
+function listen() {
+  const timer = setTimeout(() => { $('reportNote').textContent = 'Saved clips cannot be reached yet.'; }, 10000);
+  db.collection('clips').onSnapshot((snap) => { if (!snap.metadata.fromCache) clearTimeout(timer); records = snap.docs.map((d) => d.data()).filter(Boolean); report(); }, () => { clearTimeout(timer); $('reportNote').textContent = 'Saved clips are not available in this view.'; });
+}
+report();
+boot();
+}
+</script>
