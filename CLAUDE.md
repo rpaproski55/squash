@@ -81,3 +81,13 @@ Not yet confirmed by the owner; change it if there is a good reason.
   done.
 - The owner likes clarifying questions first, concise answers, analogies for
   new concepts, and direct pushback.
+
+## AI-native build loop
+
+The spec → design → build → review stages in `AGENTS.md` already cover the
+spec-first and review practices. Two additions:
+
+- **Tests as the feedback loop:** tests come from the spec. `npm test` is
+  the check: run it, read failures, fix, repeat.
+- **Lessons:** log what the AI got wrong in `LESSONS.md` at the end of a
+  session, and read it at the start of the next one.
