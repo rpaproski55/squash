@@ -16,7 +16,8 @@
   match logging, the level-change suggestion and the Levels tab are hidden
   and the home screen goes video-first (brief section 12). Design stage in
   progress in a separate session.
-- **rally-recreation**: draft spec added 2026-12-14 from the owner's reel
-  (turn an uploaded clip into a visual recreation of the rally in the app's
+- **rally-recreation**: draft spec added 2026-12-14 from the owner's reels
+  (turn an uploaded clip into a visual recreation of the rally, plus a
+  reconstructed swing visual with metrics and feedback, in the app's
   animation). Awaits owner approval. Builds on video-coaching and starts
   after its feasibility test.
