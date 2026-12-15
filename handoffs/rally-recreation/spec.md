@@ -1,102 +1,117 @@
-Status: draft · 2026-12-14 · spec (spidey, from the owner's reels and brief;
-awaiting owner approval; amended the same day to fold in swing review)
+Status: draft · 2026-12-15 · spec (spidey, from the owner's reels and brief;
+reviewed with the owner 2026-12-15, scope narrowed to swing review; awaiting
+owner approval)
 
-# Rally recreation and swing review (video to visual)
+# Swing review (video to visual), with rally recreation deferred
+
+## Scope decision (owner, 2026-12-15)
+This feature builds **swing review only**. Rally recreation (both players and
+the ball across a rally) is a possible second feature, specced in its own
+session if the owner still wants it after swing review. Its outline is kept
+at the bottom of this file so the idea isn't lost.
 
 ## Why
 The owner shared a reel (Blake Harkness, 2026-12-12) showing a
 video-understanding model watching a volleyball rally and recreating it as a
 3D animated diagram: every player's position and the ball tracked, phases
-labeled (serve, reception, set, dig). The caption's pitch: analyse the other
-team live to find weaknesses and inform strategy.
+labeled. A second reel (softgirlnocode, 2026-12-13) shows "Swing Lab", a golf
+swing analyzer: upload a swing video and get a reconstructed 3D avatar beside
+the original, the swing path and key positions, metrics like torso lean and
+head height, timing, and plain-language feedback ("Give your hands room on
+the downswing"). The owner said the second fits most precisely: generate a
+visual of my individual swing, analyse it, and give visual review and
+feedback on it.
 
-The owner likes the idea for this project, especially generating a visual
-game video from real footage.
-
-A second reel the same day (softgirlnocode, 2026-12-13) shows "Swing Lab",
-a golf swing analyzer: upload a swing video and get a reconstructed 3D
-avatar beside the original, the swing path and key positions (top,
-pre-impact), metrics like torso lean and head height, timing, and
-plain-language feedback ("Give your hands room on the downswing"). The
-owner said this fits even more precisely: generate a visual of my
-individual swing, analyse it, and give visual review and feedback on it.
-
-Video coaching (in progress) returns text findings. This feature is the
-visual counterpart at two levels: the rally (where everyone was, where the
-space was) and the swing (what my body and racket did). Turn an uploaded
-clip into a watchable recreation in the app's own animation, so the player
-sees their play from angles the phone never captured, with the moments
-that matter marked. The app already has the drawing engine (declarative
-shot format, 3D ball waypoints, pose clips, an IK mannequin, cameras).
-What is new is deriving rally and swing data from real video.
+Video coaching (in progress) returns text findings. Swing review is the
+visual counterpart for a single shot: what my body and racket did, shown in
+the app's own animation, with the moments that matter marked. The app
+already has the drawing engine (declarative shot format, pose clips, an IK
+mannequin, cameras). What is new is deriving swing data from real video.
 
 ## Outcomes
-1. I can add a clip of a rally (the same upload as video coaching) and get
-   back a visual recreation of that rally in the app's animation: both
-   players' movement, the ball's path, each shot in sequence.
-2. Each shot in the recreation is labeled (shot type, where it landed, who
-   was out of position), so the rally reads like the reel's phase labels.
-3. I can scrub or step through the recreation shot by shot, and jump from a
-   shot to the matching finding, skill page and drill.
-4. For a single shot of mine, I get a reconstructed visual of my swing next
-   to the original clip: racket path, body position through the swing, and
-   key positions I can step through (ready, backswing, contact,
-   follow-through, recovery).
-5. The swing view shows plain metrics (for example torso lean, head
-   position, timing to contact, how early I recovered to the T) and
-   feedback tied to a position ("at contact your racket face was open"),
-   each point linking to the matching animation and drill.
-6. The recreation shows what the camera could not: court position at each
-   shot, who controlled the T, where the space was. Weaknesses and patterns
-   (for example, repeatedly leaving the back left open) are visible, not
-   just described.
-7. Where the model is unsure (an occluded player, a guessed position), the
-   recreation says so instead of presenting a guess as fact.
+1. For a single shot of mine, I get a reconstructed visual of my swing (the
+   app's mannequin) next to the original clip.
+2. I can step through key positions: ready, backswing, contact,
+   follow-through, recovery. The reconstruction and the clip stay in sync.
+3. The swing view shows plain metrics (for example torso lean, head
+   position, timing to contact, how early I recovered) and feedback tied to
+   a position ("at contact your weight was on your back foot"), each point
+   linking to the matching animation and drill.
+4. Every metric and feedback point carries how sure the app is. What the
+   footage can't show (for example racket face at contact, when the racket
+   is a blur) is shown as unknown, not guessed.
+5. I can rate the reconstruction and each feedback point (right, partly,
+   wrong, optional note), the same way as video coaching, so success can be
+   measured and refined.
 
 ## Experience
-1. From the video-coaching result, "See the rally" opens the recreation.
-2. The rally plays in the app's animation with a timeline of shots. Tap a
-   shot to pause there and see its label and the linked finding.
-3. Tap a shot of mine to open the swing view: the original clip and the
-   reconstructed swing side by side, key positions on a timeline, metrics
-   and feedback under it.
-4. The camera can switch (behind court, side, top-down), since the
-   recreation is data, not footage.
-5. A short "what this shows" summary under the player: the pattern worth
-   fixing, linked to the drill.
+1. From a video-coaching result, or from a shot in the clip, "Review my
+   swing" opens the swing view.
+2. The original clip and the reconstructed mannequin, with key positions on
+   a timeline under them. Tap a position to jump both to it.
+3. Metrics and feedback under the timeline. Each links to the animation and
+   drill.
+4. The mannequin's camera can switch (side, behind, front), since the
+   reconstruction is data, not footage.
 
 Phone-first, as the rest of the app.
 
 ## Constraints
 - Builds on video coaching: same upload, same analysis pipeline, same
-  owner-first testing. This feature starts after video coaching's
-  feasibility test shows the analysis is trustworthy. Recreating a rally
-  from a misread clip teaches the wrong lesson.
-- Model: Claude for the test version, as in video coaching. Accuracy over
-  flash; unsure parts are marked.
-- Reuse the existing animation engine and shot format, including the
-  mannequin for swing review. Do not build a second renderer.
+  owner-first testing and rating.
+- **Model (owner, 2026-12-15):** Claude for the prototype, both to judge what
+  happened and to produce the frame-by-frame body positions that drive the
+  mannequin. The owner has seen this work well. The success test below
+  checks it; if it fails, the design may propose another way to get
+  positions, for the owner to decide.
+- **Accuracy (owner, 2026-12-15):** the ball and racket move faster than a
+  phone captures cleanly. Make it as good as possible, mark what is unsure,
+  and refine through evaluation as with video coaching.
+- **Coaching judgements** (for example "late preparation") are judgements,
+  not measurements. They are allowed, labelled as judgements, and refined
+  through the owner's ratings.
+- Reuse the existing animation engine and mannequin. Do not build a second
+  renderer.
 - Privacy: same as video coaching. Clips are personal data, owner-only for
   now.
 - Cost: not a concern for the test version.
 
 ## Out of scope
-- Real-time recreation while playing.
-- Opponent scouting of other players (the reel's pitch). Owner-only first.
-- Photorealistic video generation. The recreation is the app's coded
+- Rally recreation (deferred to a possible second feature, see below).
+- Opponent scouting.
+- Real-time analysis while playing.
+- Photorealistic video generation. The reconstruction is the app's coded
   animation.
 - Replacing text findings. This sits alongside them.
 
+## Decisions log
+- 2026-12-15, Q1 (own play or opponents first?): own play, for coaching.
+  Opponent scouting stays out.
+- 2026-12-15, Q1a (which level first?): swing review. Rally recreation is a
+  separate feature, later, if wanted.
+- 2026-12-15, accuracy: as good as the footage allows, unsure parts marked,
+  refined by evaluation.
+- 2026-12-15, model: Claude for frame reading, judgement and positions in
+  the prototype; evaluated, not assumed.
+- 2026-12-15, "out of position" and similar calls: coaching judgements,
+  labelled as such, refined by ratings.
+
 ## Open questions
-- Which matters more first: my own rallies for coaching, or opponent
-  rallies for strategy?
-- How accurate does the recreation need to be to be useful: exact positions,
-  or shot sequence and rough court position?
-- One rally per clip, or should a longer clip split into rallies?
 - Does this wait for video coaching to ship, or prototype in parallel on a
   few of the owner's clips?
+- What does the success test have to show?
+- One shot per clip, or pick a shot out of a longer clip?
+- Filming: swing review needs a side-on view of the player. What setup is
+  realistic for the owner?
 - Which shots get swing review first? (The straight drive already has the
   full animation.)
-- Which swing metrics actually matter at the owner's level, and which are
-  noise?
+- Which swing metrics matter at the owner's level, and which are noise?
 - Swing view side by side with the original clip, or overlaid on it?
+
+## Later: rally recreation (not in this feature)
+Kept from the first draft for a future spec. Add a rally clip and get a
+recreation in the app's animation: both players' movement, the ball's path,
+each shot labeled (type, landing, who was out of position), scrub shot by
+shot, camera switching, and patterns such as repeatedly leaving the back
+left open. Open points for that spec: how accurate positions must be, one
+rally per clip or splitting long clips, and filming the whole court.
