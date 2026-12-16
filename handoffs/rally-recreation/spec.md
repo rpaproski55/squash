@@ -45,8 +45,9 @@ mannequin, cameras). What is new is deriving swing data from real video.
    measured and refined.
 
 ## Experience
-1. From a video-coaching result, or from a shot in the clip, "Review my
-   swing" opens the swing view.
+1. From a video-coaching result, or from a clip I add, "Review my swing"
+   opens the swing view. If the clip has more than one shot (a rally, or a
+   set of practice drives), I tap the moment of the shot I want reviewed.
 2. The original clip and the reconstructed mannequin, with key positions on
    a timeline under them. Tap a position to jump both to it.
 3. Metrics and feedback under the timeline. Each links to the animation and
@@ -81,6 +82,9 @@ Phone-first, as the rest of the app.
   solo practice. 60 fps where the phone allows. The swing test includes at
   least one clip from each angle and reports results per angle; if only one
   angle passes, that angle can go first.
+- **Shot choice (owner, 2026-12-16):** clips may hold several shots. The
+  owner taps the shot to review, in the test and the first version. Claude
+  suggesting or finding shots is a later addition.
 - **Model (owner, 2026-12-15):** Claude for the prototype, both to judge what
   happened and to produce the frame-by-frame body positions that drive the
   mannequin. The owner has seen this work well. The success test below
@@ -123,9 +127,10 @@ Phone-first, as the rest of the app.
   Constraints.
 - 2026-12-16, Q4 (filming): both angles, behind the glass (games) and
   side-on inside the court (practice), one per clip.
+- 2026-12-16, Q5 (one shot per clip?): clips may hold several shots; the
+  owner taps the one to review.
 
 ## Open questions
-- One shot per clip, or pick a shot out of a longer clip?
 - Which shots get swing review first? (The straight drive already has the
   full animation.)
 - Which swing metrics matter at the owner's level, and which are noise?
