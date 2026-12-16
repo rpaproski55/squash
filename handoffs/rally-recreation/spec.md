@@ -74,6 +74,13 @@ Phone-first, as the rest of the app.
   marked sure is clearly wrong (unknowns are fine). This judges whether the
   swing reads as the owner's, not exact accuracy. Metrics and feedback are
   tested in a second round after a pass.
+- **Filming angles (owner, 2026-12-16):** both angles are accepted and
+  processed. Usually one clip comes from one angle, not both at once.
+  A, behind the back glass: mostly games. B, inside the court, phone low
+  against the opposite side wall level with the service box, side-on: mostly
+  solo practice. 60 fps where the phone allows. The swing test includes at
+  least one clip from each angle and reports results per angle; if only one
+  angle passes, that angle can go first.
 - **Model (owner, 2026-12-15):** Claude for the prototype, both to judge what
   happened and to produce the frame-by-frame body positions that drive the
   mannequin. The owner has seen this work well. The success test below
@@ -114,11 +121,11 @@ Phone-first, as the rest of the app.
   test now. Nothing in video coaching blocks it.
 - 2026-12-16, Q3 (what must the test show?): the swing test pass bar under
   Constraints.
+- 2026-12-16, Q4 (filming): both angles, behind the glass (games) and
+  side-on inside the court (practice), one per clip.
 
 ## Open questions
 - One shot per clip, or pick a shot out of a longer clip?
-- Filming: swing review needs a side-on view of the player. What setup is
-  realistic for the owner?
 - Which shots get swing review first? (The straight drive already has the
   full animation.)
 - Which swing metrics matter at the owner's level, and which are noise?
