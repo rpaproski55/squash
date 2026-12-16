@@ -85,6 +85,12 @@ Phone-first, as the rest of the app.
 - **Shot choice (owner, 2026-12-16):** clips may hold several shots. The
   owner taps the shot to review, in the test and the first version. Claude
   suggesting or finding shots is a later addition.
+- **Shots (owner, 2026-12-16):** the swing test uses the forehand straight
+  drive only. The first version covers forehand and backhand straight
+  drives (the app has a forehand drive pose clip today, no backhand). Other
+  shots come with breadth (brief build step 5). The owner is right-handed;
+  nothing is hardcoded to one hand, and left-handers come later through the
+  existing mirror support.
 - **Model (owner, 2026-12-15):** Claude for the prototype, both to judge what
   happened and to produce the frame-by-frame body positions that drive the
   mannequin. The owner has seen this work well. The success test below
@@ -129,10 +135,10 @@ Phone-first, as the rest of the app.
   side-on inside the court (practice), one per clip.
 - 2026-12-16, Q5 (one shot per clip?): clips may hold several shots; the
   owner taps the one to review.
+- 2026-12-16, Q6 (which shots first?): forehand drive for the test; both
+  straight drives for the first version. Owner is right-handed.
 
 ## Open questions
-- Which shots get swing review first? (The straight drive already has the
-  full animation.)
 - Which swing metrics matter at the owner's level, and which are noise?
 - Swing view side by side with the original clip, or overlaid on it?
 
