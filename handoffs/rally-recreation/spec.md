@@ -58,7 +58,14 @@ Phone-first, as the rest of the app.
 
 ## Constraints
 - Builds on video coaching: same upload, same analysis pipeline, same
-  owner-first testing and rating.
+  owner-first testing and rating. Video coaching's feasibility round 1
+  passed on 2026-12-06 (branch `claude/video-coaching-design`), so it does
+  not block a swing test.
+- **Standalone swing test first (owner, 2026-12-16):** before any in-app
+  work, run a test outside the app on a few of the owner's clips: Claude
+  produces body positions for one shot, the existing mannequin plays them
+  back, the owner judges. The in-app build uses video coaching's pipeline
+  and is designed only after the test passes.
 - **Model (owner, 2026-12-15):** Claude for the prototype, both to judge what
   happened and to produce the frame-by-frame body positions that drive the
   mannequin. The owner has seen this work well. The success test below
@@ -96,9 +103,10 @@ Phone-first, as the rest of the app.
 - 2026-12-15, "out of position" and similar calls: coaching judgements,
   labelled as such, refined by ratings.
 
+- 2026-12-16, Q2 (wait for video coaching or prototype now?): standalone
+  test now. Nothing in video coaching blocks it.
+
 ## Open questions
-- Does this wait for video coaching to ship, or prototype in parallel on a
-  few of the owner's clips?
 - What does the success test have to show?
 - One shot per clip, or pick a shot out of a longer clip?
 - Filming: swing review needs a side-on view of the player. What setup is
