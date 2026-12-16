@@ -1,6 +1,6 @@
-Status: draft · 2026-12-15 · spec (spidey, from the owner's reels and brief;
-reviewed with the owner 2026-12-15, scope narrowed to swing review; awaiting
-owner approval)
+Status: approved · 2026-12-16 · spec (spidey, from the owner's reels and brief;
+reviewed with the owner 2026-12-15 to 2026-12-16, scope
+narrowed to swing review; approved by the owner 2026-12-16)
 
 # Swing review (video to visual), with rally recreation deferred
 
@@ -33,8 +33,8 @@ mannequin, cameras). What is new is deriving swing data from real video.
    app's mannequin) next to the original clip.
 2. I can step through key positions: ready, backswing, contact,
    follow-through, recovery. The reconstruction and the clip stay in sync.
-3. The swing view shows plain metrics (for example torso lean, head
-   position, timing to contact, how early I recovered) and feedback tied to
+3. The swing view shows plain metrics (for example preparation timing,
+   contact point, base at contact, how early I recovered) and feedback tied to
    a position ("at contact your weight was on your back foot"), each point
    linking to the matching animation and drill.
 4. Every metric and feedback point carries how sure the app is. What the
@@ -91,6 +91,16 @@ Phone-first, as the rest of the app.
   shots come with breadth (brief build step 5). The owner is right-handed;
   nothing is hardcoded to one hand, and left-handers come later through the
   existing mirror support.
+- **Metrics (owner, 2026-12-16):** chosen after the swing test. Starting
+  shortlist for round 2, for a drive: preparation (racket up before the ball
+  bounces), contact point (level with or just ahead of the front foot), base
+  at contact (knees bent, stable stance), head still through contact, and
+  recovery (how soon the player heads back to the T). Golf-style precise
+  measures such as torso lean or head height in centimetres are treated as
+  noise. The owner's round 2 ratings decide what stays.
+- **Layout (owner, 2026-12-16):** the reconstruction sits side by side with
+  the original clip, for both angles. An overlay on the clip is a possible
+  later upgrade.
 - **Model (owner, 2026-12-15):** Claude for the prototype, both to judge what
   happened and to produce the frame-by-frame body positions that drive the
   mannequin. The owner has seen this work well. The success test below
@@ -137,10 +147,13 @@ Phone-first, as the rest of the app.
   owner taps the one to review.
 - 2026-12-16, Q6 (which shots first?): forehand drive for the test; both
   straight drives for the first version. Owner is right-handed.
+- 2026-12-16, Q7 (which metrics?): decided after the test; starting
+  shortlist under Constraints.
+- 2026-12-16, Q8 (side by side or overlay?): side by side.
+- 2026-12-16: spec approved by the owner.
 
 ## Open questions
-- Which swing metrics matter at the owner's level, and which are noise?
-- Swing view side by side with the original clip, or overlaid on it?
+None. All answered 2026-12-16; see the decisions log.
 
 ## Later: rally recreation (not in this feature)
 Kept from the first draft for a future spec. Add a rally clip and get a

@@ -16,8 +16,16 @@
   match logging, the level-change suggestion and the Levels tab are hidden
   and the home screen goes video-first (brief section 12). Design stage in
   progress in a separate session.
-- **rally-recreation**: draft spec added 2026-12-14 from the owner's reels
-  (turn an uploaded clip into a visual recreation of the rally, plus a
-  reconstructed swing visual with metrics and feedback, in the app's
-  animation). Awaits owner approval. Builds on video-coaching and starts
-  after its feasibility test.
+- **swing-review** (`handoffs/swing-review/`, first drafted as
+  rally-recreation): spec approved 2026-12-16. Scope narrowed to swing
+  review: a clip of one of the owner's shots becomes the app's mannequin, side by
+  side with the clip, with key positions, metrics and feedback. Both filming
+  angles (behind the glass, side-on inside the court); the owner taps the
+  shot. Next: design stage, starting with a standalone swing test (3 clips,
+  forehand drive, pass bar in the spec) before any in-app work. Waits on the
+  owner to start design. Rally recreation is deferred to a possible later
+  feature (outline kept at the bottom of the spec).
+- Note: video coaching's later work (design, build, review, feasibility
+  round 1 pass on 2026-12-06, artifact prototype) is on branch
+  `claude/video-coaching-design`, not yet on main, so its entry above is
+  out of date here.
