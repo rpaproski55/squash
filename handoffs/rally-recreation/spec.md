@@ -102,7 +102,6 @@ Phone-first, as the rest of the app.
   the prototype; evaluated, not assumed.
 - 2026-12-15, "out of position" and similar calls: coaching judgements,
   labelled as such, refined by ratings.
-
 - 2026-12-16, Q2 (wait for video coaching or prototype now?): standalone
   test now. Nothing in video coaching blocks it.
 
