@@ -66,6 +66,14 @@ Phone-first, as the rest of the app.
   produces body positions for one shot, the existing mannequin plays them
   back, the owner judges. The in-app build uses video coaching's pipeline
   and is designed only after the test passes.
+- **Swing test pass bar (owner, 2026-12-16):** 3 of the owner's clips, one
+  shot each. Pass when (a) in at least 2 of 3 the owner says "that's my
+  swing" watching the mannequin replay beside the clip, (b) the key
+  positions (ready, backswing, contact, follow-through, recovery) land
+  within about 2 frames of where the owner would put them, and (c) nothing
+  marked sure is clearly wrong (unknowns are fine). This judges whether the
+  swing reads as the owner's, not exact accuracy. Metrics and feedback are
+  tested in a second round after a pass.
 - **Model (owner, 2026-12-15):** Claude for the prototype, both to judge what
   happened and to produce the frame-by-frame body positions that drive the
   mannequin. The owner has seen this work well. The success test below
@@ -104,9 +112,10 @@ Phone-first, as the rest of the app.
   labelled as such, refined by ratings.
 - 2026-12-16, Q2 (wait for video coaching or prototype now?): standalone
   test now. Nothing in video coaching blocks it.
+- 2026-12-16, Q3 (what must the test show?): the swing test pass bar under
+  Constraints.
 
 ## Open questions
-- What does the success test have to show?
 - One shot per clip, or pick a shot out of a longer clip?
 - Filming: swing review needs a side-on view of the player. What setup is
   realistic for the owner?
