@@ -2,6 +2,17 @@
 
 (Update at the end of every stage: what's done, what's next, what waits on the owner.)
 
+## Milestones (owner, 2026-12-16)
+Used in session names: `<Stage> · <Type> · <Topic>`, Type one of Spec,
+Design, Planning, Build, Review. Mapped from `docs/PRODUCT_BRIEF.md`:
+- **M0**: product brief (discovery).
+- **M1**: build steps 1 and 2: scaffold, content, the straight drive.
+- **M2**: the animation rework (`docs/animation/PLAN.md`).
+- **M3**: build steps 3 and 4: core loop and progress.
+- **M4**: the video focus (brief section 12): video coaching, swing review.
+- **M5**: build step 5, breadth. **M6**: build step 6, polish.
+- **Later**: future direction, not scheduled (for example rally recreation).
+
 ## Done (on main)
 - Build steps 1 to 4 of `docs/PRODUCT_BRIEF.md`: content, the straight drive,
   the core loop (focus list, drill and match logging) and progress.
