@@ -29,3 +29,14 @@
   round 1 pass on 2026-12-06, artifact prototype) is on branch
   `claude/video-coaching-design`, not yet on main, so its entry above is
   out of date here.
+
+## Parked ideas (future, once the core is fleshed out and robust)
+- **Engaging rally visualization** (Solo Squash reel, 2026-12-16): a rally
+  rendered as an engaging animation, the way the game shows it. The appeal
+  is the visualization and experience, not a playable game. The owner is
+  unsure it matches the vision; revisit later.
+- **Ball landing tracking and ball-travel visualization** (AlchemistAI
+  table tennis tracker reel, 2026-12-16): track where balls land, show
+  clearly where the ball is travelling, and gather analysis from it
+  (landing map, rally and match stats). Sits alongside the deferred rally
+  recreation outline in the swing-review spec.
