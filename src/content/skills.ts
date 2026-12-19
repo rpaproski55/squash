@@ -11,11 +11,11 @@ export const SKILLS: Skill[] = [
     why:
       'A straight drive that lands behind the service box and hugs the side wall pushes your opponent into the back corner and leaves them one safe reply: straight back. You get time to reach the T, and they cannot attack. Most rallies at every level, pros included, are made of this shot.',
     cues: [
-      { title: 'Racquet up early', detail: 'Get it up and back while you move, so you arrive ready to swing.' },
-      { title: 'Side-on, front foot to the wall', detail: 'Step in with the front foot pointing at the side wall and stay low.' },
-      { title: 'Aim above the service line', detail: 'About a foot to a foot and a half above it, close to the side wall.' },
+      { title: 'Racquet up early', detail: 'Get it up and back while you move, wrist firm and cocked so the racquet head stays above your hand. You arrive ready to swing.' },
+      { title: 'Side-on, front foot to the wall', detail: 'Step in with the front foot pointing at the side wall, knees bent, and hit the ball level with that foot. Behind it drags the ball into the side wall; in front of it sends it cross-court.' },
+      { title: 'Aim above the service line', detail: 'About a foot to a foot and a half above it, close to the side wall. A slightly open racquet face gives the height. Finish high and short, in front of your leading shoulder: a big wrap-around swing can hit your opponent.' },
       { title: 'Land it behind the box', detail: 'First bounce behind the service box, then the ball dies in the back corner.' },
-      { title: 'Straight back to the T', detail: 'Leave the corner the way you came in and be on the T, racquet up, before they hit.' },
+      { title: 'Straight back to the T', detail: 'Leave the corner the way you came in and be on the T, racquet up, before they hit. A small split-step as they swing gets you moving.' },
     ],
     misses: [
       {

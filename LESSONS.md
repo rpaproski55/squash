@@ -12,4 +12,10 @@ doesn't repeat it. Read this file at the start of every build session.
 
 ## Entries
 
-(none yet)
+- 2026-12-19: one session built animation step 1 on its own branch while
+  another session built the same step and merged it, so the work was done
+  twice. Instead: before starting a plan step, list the remote branches and
+  read `handoffs/STATUS.md` on `main` to check nobody has taken it.
+- 2026-12-19: a status summary was given from memory of an old session and
+  was weeks out of date. Instead: fetch and read `main` (STATUS.md, the
+  decision logs) before saying what is done or waiting on the owner.
