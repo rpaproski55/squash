@@ -13,8 +13,8 @@ export const COURT = {
 /** The T: where the short line meets the half-court line. */
 export const T_POINT = { x: COURT.width / 2, y: COURT.shortLine }
 
-/** Where a player stands to cover the T (slightly behind it). */
-export const T_STANCE = { x: COURT.width / 2, y: COURT.shortLine + 0.45 }
+/** Where a player stands to cover the T (slightly behind it). Matches the figure's ready stance (pelvis 5.95 deep). */
+export const T_STANCE = { x: COURT.width / 2, y: COURT.shortLine + 0.51 }
 
 /** Back edge of the service boxes: a good length lands beyond this. */
 export const BOX_BACK = COURT.shortLine + COURT.boxSize

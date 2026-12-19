@@ -252,3 +252,13 @@ Verified, and how:
   the dev page. No console errors, no horizontal scroll, every stage draws.
 - PLAN.md steps 1 to 8 are done. Still open from this log: the frame rate on
   a real phone (Step 6).
+
+## Owner decisions on the step 1 leftovers, 2026-12-19
+
+- Owner: accept the foot settle. On a long stride the solved ankle lands up
+  to 1.6 cm short of its planted point for a few frames (under 2 px). No pose
+  change; test 4 keeps its relaxed bound.
+- Owner: one T stance. `T_STANCE` in `court.ts` moves from 5.89 to 5.95 deep
+  to match the figure's ready stance, and test 8 now checks the clip ends
+  within 0.05 m of `T_STANCE`, as ARCHITECTURE.md asked.
+- Still open: the frame rate on a real phone. The owner will test it later.

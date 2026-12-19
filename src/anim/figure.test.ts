@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CAMERAS, makeProjector, STAGE } from './camera'
+import { T_STANCE } from './court'
 import { FOREHAND_DRIVE } from './figure/clips'
 import { clipOf, figureAt } from './figure/figureAt'
 import { sampleArc } from './tracks'
@@ -132,13 +133,11 @@ describe('figure: the swing is physically right', () => {
     expect(Math.abs(at(0).legL.ankle[1] - ANCHOR.y)).toBeLessThan(0.1)
   })
 
-  it('8. recovers to the ready stance it started from', () => {
-    // ARCHITECTURE.md asks for 0.05 m from T_STANCE (court.ts, 5.89 deep). The approved
-    // prototype's ready stance is at 5.95, 0.06 m from it; the prototype wins (DECISIONS.md).
+  it('8. recovers to the T stance it started from', () => {
     const start = at(clip.start).pelvis
     const end = at(clip.end).pelvis
     expect(Math.hypot(end[0] - start[0], end[1] - start[1])).toBeLessThan(0.05)
-    expect(end[0]).toBeCloseTo(3.2, 2)
+    expect(Math.hypot(end[0] - T_STANCE.x, end[1] - T_STANCE.y)).toBeLessThan(0.05)
   })
 })
 
