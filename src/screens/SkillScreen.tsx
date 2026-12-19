@@ -104,6 +104,15 @@ export function SkillScreen({ id, onLog }: { id: string; onLog: (drillId: string
           </button>
         </section>
 
+        <a className="card row" href={href('film')} style={{ textDecoration: 'none' }}>
+          <Icon name="camera" size={24} />
+          <div style={{ flex: 1 }}>
+            <span className="tag">In testing</span>
+            <b style={{ display: 'block', marginTop: 6 }}>Want feedback on your {skill.name.toLowerCase()}? Film a clip</b>
+          </div>
+          <Icon name="chevron" />
+        </a>
+
         <section className="section">
           <h2 className="section-title">Your progress</h2>
           <div className="card"><DrillProgress drill={drill} results={results} level={level} /></div>

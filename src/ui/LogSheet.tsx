@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import type { Drill, Side } from '../content/types'
 import { logDrillScores, type DrillResult } from '../data/db'
 import { personalBest, seriesFor } from '../data/drillStats'
+import { FEATURES } from '../features'
 import { Segmented } from './CourtStage'
 import { Icon } from './Icon'
 import { MatchForm } from './MatchForm'
@@ -61,11 +62,13 @@ export function LogSheet({ drill, results, open, mode, onMode, onClose, onSaved 
             <div className="grabber" />
             <div className="stack" style={{ gap: 14 }}>
               <div className="row">
-                <h2 id="log-title" className="title-l" style={{ flex: 1 }}>Log a session</h2>
-                <Segmented id="log-mode" value={mode} onChange={(v) => onMode(v as LogMode)}
-                  options={[{ value: 'drill', label: 'Drill' }, { value: 'match', label: 'Match' }]} />
+                <h2 id="log-title" className="title-l" style={{ flex: 1 }}>{FEATURES.matches ? 'Log a session' : 'Log a drill score'}</h2>
+                {FEATURES.matches && (
+                  <Segmented id="log-mode" value={mode} onChange={(v) => onMode(v as LogMode)}
+                    options={[{ value: 'drill', label: 'Drill' }, { value: 'match', label: 'Match' }]} />
+                )}
               </div>
-              {mode === 'match' ? (
+              {FEATURES.matches && mode === 'match' ? (
                 <MatchForm key={String(open)} onSaved={(m) => { onClose(); onSaved(m, false) }} />
               ) : (
               <>
