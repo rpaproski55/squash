@@ -49,9 +49,13 @@ Design, Planning, Build, Review. Mapped from `docs/PRODUCT_BRIEF.md`:
   review: a clip of one of the owner's shots becomes the app's mannequin, side by
   side with the clip, with key positions, metrics and feedback. Both filming
   angles (behind the glass, side-on inside the court); the owner taps the
-  shot. Next: design stage, starting with a standalone swing test (3 clips,
-  forehand drive, pass bar in the spec) before any in-app work. Waits on the
-  owner to start design. Rally recreation is deferred to a possible later
+  shot. Design of the standalone swing test
+  drafted 2026-12-23 (`handoffs/swing-review/design.md`): Claude marks joints
+  on the clip's frames, code solves them into a normal pose clip, and the
+  existing mannequin replays it beside the clip on a private page. The first try
+  counts; one fix round is recorded separately. **Waits on the owner:** approve
+  the draft, and film one side-on clip (the two back angles exist). Next: build
+  the test. In-app work is designed only after it passes. Rally recreation is deferred to a possible later
   feature (outline kept at the bottom of the spec).
 
 ## Parked ideas (future, once the core is fleshed out and robust)
