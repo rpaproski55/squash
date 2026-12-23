@@ -105,9 +105,9 @@ export function TapStep({ url, saved, onTap }: { url: string; saved: ClipDoc | n
 }
 
 /** Video controls shared by the frame-exact steps. */
-function Controls({ video, frame, frames, playing, seek, children }: {
+function Controls({ video, target, frames, playing, seek, children }: {
   video: HTMLVideoElement | null
-  frame: number
+  target: number
   frames: number
   playing: boolean
   seek: (f: number) => void
@@ -119,14 +119,14 @@ function Controls({ video, frame, frames, playing, seek, children }: {
   }, [video, speed, playing])
   return (
     <>
-      <input type="range" aria-label="Scrub" min={0} max={frames - 1} value={frame} onChange={(e) => seek(Number(e.target.value))} />
+      <input type="range" aria-label="Scrub" min={0} max={frames - 1} value={target} onChange={(e) => seek(Number(e.target.value))} />
       <div className="row">
         <button onClick={() => (video?.paused ? void video.play() : video?.pause())}>{playing ? 'Pause' : 'Play'}</button>
         {SPEEDS.map(([value, name]) => (
           <button key={value} aria-pressed={speed === value} onClick={() => setSpeed(value)}>{name}</button>
         ))}
-        <button onClick={() => seek(frame - 1)} aria-label="Back a frame">◀︎</button>
-        <button onClick={() => seek(frame + 1)} aria-label="Forward a frame">▶︎</button>
+        <button onClick={() => seek(target - 1)} aria-label="Back a frame">◀︎</button>
+        <button onClick={() => seek(target + 1)} aria-label="Forward a frame">▶︎</button>
       </div>
       {children}
     </>
@@ -142,7 +142,7 @@ const timelineOf = (swing: SwingDoc): Timeline => ({ frameTimes: swing.frameTime
 export function MarkStep({ url, swing, onDone }: { url: string; swing: SwingDoc; onDone: (p: Judgement['positions']) => Promise<unknown> }) {
   const [video, setVideo] = useState<HTMLVideoElement | null>(null)
   const line = useMemo(() => timelineOf(swing), [swing])
-  const { frame, playing, seek } = useFrameVideo(video, line, 0)
+  const { frame, target, playing, seek } = useFrameVideo(video, line, 0)
   const [positions, setPositions] = useState<NonNullable<Judgement['positions']>>({})
   const done = KEY_POSITIONS.every((k) => positions[k] !== undefined)
   return (
@@ -151,7 +151,7 @@ export function MarkStep({ url, swing, onDone }: { url: string; swing: SwingDoc;
       <div className="pair" style={{ gridTemplateColumns: 'minmax(0, 1fr)' }}>
         <VideoBox url={url} aspect={aspectOf(swing)} onVideo={setVideo} />
       </div>
-      <Controls video={video} frame={frame} frames={swing.frameTimes.length} playing={playing} seek={seek} />
+      <Controls video={video} target={target} frames={swing.frameTimes.length} playing={playing} seek={seek} />
       {KEY_POSITIONS.map((k) => (
         <div className="row" key={k}>
           <button aria-pressed={positions[k] !== undefined} onClick={() => setPositions({ ...positions, [k]: frame })}>Set {POSITION_NAMES[k][0]} here</button>
@@ -215,7 +215,7 @@ function SideBySide({ url, swing, children }: { url: string; swing: SwingDoc; ch
   const [video, setVideo] = useState<HTMLVideoElement | null>(null)
   const [view, setView] = useState<View>('Clip angle')
   const line = useMemo(() => timelineOf(swing), [swing])
-  const { frame, playing, seek } = useFrameVideo(video, line, swing.events.ready.frame)
+  const { frame, target, playing, seek } = useFrameVideo(video, line, swing.events.ready.frame)
   const camera = useMemo(() => cameraFor(swing, view), [swing, view])
   const t = swing.frameTimes[frame] - swing.contactTime
   return (
@@ -229,7 +229,7 @@ function SideBySide({ url, swing, children }: { url: string; swing: SwingDoc; ch
         </div>
       </div>
       <p className="note">Faded = not sure. Racquet face can't be read from video.</p>
-      <Controls video={video} frame={frame} frames={swing.frameTimes.length} playing={playing} seek={seek}>
+      <Controls video={video} target={target} frames={swing.frameTimes.length} playing={playing} seek={seek}>
         <div className="row">
           {VIEWS.map((v) => (
             <button key={v} aria-pressed={view === v} onClick={() => setView(v)}>{v}</button>

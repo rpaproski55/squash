@@ -104,7 +104,7 @@ async function score() {
     ['first', 'fix'].map((r) => join(DATA, id, `${r}.json`)).filter(existsSync).map(read))
   await withModules(['/src/swing/bar.ts'], ({ report, afterFixes, recordMarkdown }) => {
     const r = report(swings, judgements, unusable)
-    const file = join(ROOT, 'handoffs', 'swing-review', 'swing-test.md')
+    const file = process.env.SWING_RECORD ?? join(ROOT, 'handoffs', 'swing-review', 'swing-test.md')
     const head = readFileSync(file, 'utf8').split('<!-- results -->')[0]
     writeFileSync(file, `${head}<!-- results -->\n\n${recordMarkdown(r, afterFixes(swings, judgements))}`)
     console.log(`${r.result}: written to ${file}`)

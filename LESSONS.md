@@ -19,3 +19,7 @@ doesn't repeat it. Read this file at the start of every build session.
 - 2026-12-19: a status summary was given from memory of an old session and
   was weeks out of date. Instead: fetch and read `main` (STATUS.md, the
   decision logs) before saying what is done or waiting on the owner.
+- 2026-12-23: made-up test data used a random generator seeded with small
+  numbers, which starts with near-zero values and produced wildly distorted
+  swings that looked like a solver bug. Instead: hash the seed first, and check
+  generated test data looks sane before debugging the code under test.

@@ -129,14 +129,16 @@ export function App() {
   return (
     <main>
       <h1>Swing test</h1>
+      <p className="note">Pick a clip below. Save your height at the bottom of the page first.</p>
       {failed && <p role="alert">Something didn't load or save. Check your connection and reload.</p>}
-      <Height db={db} onError={onError} />
-      <div className="row">
+      <nav className="row">
         {CLIPS.map((c) => (
           <button key={c.id} aria-pressed={c.id === current} onClick={() => setCurrent(c.id)}>{c.name}</button>
         ))}
-      </div>
+      </nav>
       <Clip key={current} db={db} id={clip.id} angle={clip.angle} url={urls[current] ?? null} onFile={(url) => setUrls((u) => ({ ...u, [current]: url }))} onError={onError} />
+      {/* below the clip, so the two pictures stay on screen */}
+      <Height db={db} onError={onError} />
     </main>
   )
 }

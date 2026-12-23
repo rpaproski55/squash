@@ -53,10 +53,14 @@ Design, Planning, Build, Review. Mapped from `docs/PRODUCT_BRIEF.md`:
   approved by the owner 2026-12-23 (`handoffs/swing-review/design.md`): Claude marks joints
   on the clip's frames, code solves them into a normal pose clip, and the
   existing mannequin replays it beside the clip on a private page. The first try
-  counts; one fix round is recorded separately. Next: build the test
-  (`/build swing-review`). **Waits on the owner:** film one side-on clip (the
-  two back angles exist); the build does not need it to start. In-app work is designed only after it passes. Rally recreation is deferred to a possible later
-  feature (outline kept at the bottom of the spec).
+  counts; one fix round is recorded separately. **Built 2026-12-23**
+  (`build-notes.md`): checked end to end on made-up clips only, never on real
+  footage. The private page exists (link in the project thread). Next: review
+  (`/review swing-review`), then the run (`tools/swing-test/RUN.md`,
+  `/replay-swing`). **Waits on the owner:** film one side-on clip (the two back
+  angles exist) and upload the three trimmed clips. In-app work is designed only
+  after it passes. Rally recreation is deferred to a possible later feature
+  (outline kept at the bottom of the spec).
 
 ## Parked ideas (future, once the core is fleshed out and robust)
 - **Engaging rally visualization** (Solo Squash reel, 2026-12-16): a rally

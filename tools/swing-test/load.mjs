@@ -4,7 +4,8 @@ import { resolve } from 'node:path'
 import { createServer } from 'vite'
 
 export const ROOT = resolve(import.meta.dirname, '..', '..')
-export const DATA = resolve(ROOT, '.video-test', 'swing')
+// the end-to-end check points this somewhere else, so it never touches a real run
+export const DATA = process.env.SWING_DATA ?? resolve(ROOT, '.video-test', 'swing')
 
 export async function withModules(paths, fn) {
   const server = await createServer({

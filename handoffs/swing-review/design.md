@@ -1,4 +1,4 @@
-Status: approved · 2026-12-23 · architect (claude-opus-5-6); approved by the owner
+Status: built · 2026-12-23 · builder (claude-sonnet-5-6); design by claude-opus-5-6, approved by the owner
 2026-12-23
 
 # Design: swing-review, the standalone swing test

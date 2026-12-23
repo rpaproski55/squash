@@ -14,7 +14,7 @@
 - **Trim** each to 5 to 10 seconds around the shot, keep that trimmed file, and
   upload **that same file** to the thread. Uploads are limited to 30 MB.
 
-Then open the page, save your height, and for each clip choose the same file and
+Then open the page, save your height (bottom of the page), and for each clip choose the same file and
 press "This is the shot".
 
 ## Publishing the page (once)

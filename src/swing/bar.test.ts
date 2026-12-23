@@ -79,6 +79,12 @@ describe('pass bar', () => {
     expect(recordMarkdown(r, after)).toContain('**Result: fail**')
   })
 
+  it('says how much was drawn solid, so an empty (c) can be seen', () => {
+    expect(report(swings, good).clips[0].solid).toBe(30)
+    const faded = swings.map((s) => ({ ...s, sure: [] }))
+    expect(report(faded, good).clips[0].solid).toBe(0)
+  })
+
   it('leaves notes out of the record', () => {
     const md = recordMarkdown(report(swings, [judge('c1', { note: 'SECRET' }), good[1], good[2]]))
     expect(md).not.toContain('SECRET')

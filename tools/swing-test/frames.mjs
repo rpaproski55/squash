@@ -14,7 +14,7 @@ import { execFileSync } from 'node:child_process'
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { extname, join, resolve } from 'node:path'
 
-const ROOT = resolve(import.meta.dirname, '..', '..', '.video-test', 'swing')
+const ROOT = process.env.SWING_DATA ?? resolve(import.meta.dirname, '..', '..', '.video-test', 'swing')
 const MAX_SECONDS = 30
 const MIN_FPS = 24
 const FP_W = 64

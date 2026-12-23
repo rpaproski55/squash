@@ -17,6 +17,8 @@ export interface ClipReport {
   positionsInTime: number
   inTime: boolean
   sureWrong: string[]
+  /** Parts drawn solid at the five positions, of 30: with few, (c) has little to catch. */
+  solid: number
   pick?: Judgement['pick']
   quality?: Swing['quality']
   looseMarking: boolean
@@ -39,6 +41,7 @@ function clipReport(s: Swing, j: Judgement | undefined): ClipReport {
   const errorsMs: ClipReport['errorsMs'] = {}
   const sureWrong: string[] = []
   const hit = new Set<KeyPosition>()
+  let solid = 0
   for (const k of KEY_POSITIONS) {
     const event = s.events[k]
     const own = j?.positions?.[k]
@@ -50,6 +53,7 @@ function clipReport(s: Swing, j: Judgement | undefined): ClipReport {
       if (event.sure && Math.abs(d) > SURE_EVENT_FRAMES) sureWrong.push(`${k}: timing`)
     }
     const unsure = unsureAt(s.sure, event.t)
+    solid += PARTS.length - unsure.size
     for (const part of j?.wrong?.[k] ?? []) if (PARTS.includes(part) && !unsure.has(part)) sureWrong.push(`${k}: ${part}`)
   }
   return {
@@ -61,6 +65,7 @@ function clipReport(s: Swing, j: Judgement | undefined): ClipReport {
     positionsInTime: hit.size,
     inTime: hit.size >= SWING_BAR.positionsPerClip && hit.has('contact'),
     sureWrong,
+    solid,
     pick: j?.pick,
     quality: s.quality,
     looseMarking: s.quality.passDiffCm > LOOSE_MARKING_CM,
@@ -78,7 +83,7 @@ export function report(swings: Swing[], judgements: Judgement[], unusable: strin
     .filter((s) => s.round === 'first' && !unusable.includes(s.clip))
     .map((s) => clipReport(s, first.find((j) => j.clip === s.clip)))
   for (const clip of unusable) {
-    clips.push({ clip, angle: 'unusable', answer: 'no', errorsFrames: {}, errorsMs: {}, positionsInTime: 0, inTime: false, sureWrong: [], looseMarking: false, complete: true })
+    clips.push({ clip, angle: 'unusable', answer: 'no', errorsFrames: {}, errorsMs: {}, positionsInTime: 0, inTime: false, sureWrong: [], solid: 0, looseMarking: false, complete: true })
   }
   clips.sort((a, b) => a.clip.localeCompare(b.clip))
   const mySwing = clips.filter((c) => c.answer === 'yes').length
@@ -117,7 +122,7 @@ export function recordMarkdown(r: SwingReport, fixes: FixLine[] = []): string {
     const q = c.quality
     const quality = q ? `${q.courtErrorPx.toFixed(1)} px, ${q.passDiffCm.toFixed(1)} cm, ${q.fitErrorCm.toFixed(1)} cm${c.looseMarking ? ' (marking too loose to trust)' : ''}` : '–'
     const pick = c.pick === 'own' ? 'picked own' : c.pick === 'stock' ? 'picked stock' : c.pick === 'unsure' ? "can't tell" : '–'
-    return `| ${c.clip} | ${NAMES[c.angle]} | ${c.answer ?? '–'} | ${frames} | ${ms} | ${c.positionsInTime} of 5 | ${c.sureWrong.join(', ') || 'none'} | ${pick} | ${quality} |`
+    return `| ${c.clip} | ${NAMES[c.angle]} | ${c.answer ?? '–'} | ${frames} | ${ms} | ${c.positionsInTime} of 5 | ${c.sureWrong.join(', ') || 'none'} | ${c.solid} of 30 | ${pick} | ${quality} |`
   })
   const behind = r.clips.filter((c) => c.angle === 'behind' || c.angle === 'behind-right')
   const side = r.clips.filter((c) => c.angle === 'side')
@@ -135,8 +140,8 @@ export function recordMarkdown(r: SwingReport, fixes: FixLine[] = []): string {
     'Positions are in the order ready / backswing / contact / follow-through / recovery. Errors are Claude minus owner.',
     'Quality is court error, gap between the two marking passes, and fit error.',
     '',
-    '| Clip | Angle | Answer | Frames | ms | In time | Sure but wrong | Which is yours | Quality |',
-    '|---|---|---|---|---|---|---|---|---|',
+    '| Clip | Angle | Answer | Frames | ms | In time | Sure but wrong | Drawn solid | Which is yours | Quality |',
+    '|---|---|---|---|---|---|---|---|---|---|',
     ...rows,
     '',
     fixes.length

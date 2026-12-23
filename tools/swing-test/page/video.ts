@@ -30,13 +30,15 @@ function nearestFrame(line: Timeline, mediaTime: number) {
 }
 
 export function useFrameVideo(video: HTMLVideoElement | null, line: Timeline, start: number) {
+  // frame is what the video is showing (the mannequin follows it); target is where the controls point
   const [frame, setFrame] = useState(start)
+  const [target, setTarget] = useState(start)
   const [playing, setPlaying] = useState(false)
 
   const seek = useCallback(
     (f: number) => {
       const to = Math.max(0, Math.min(line.frameTimes.length - 1, f))
-      setFrame(to)
+      setTarget(to)
       if (video) {
         video.pause()
         video.currentTime = seekTime(line, to)
@@ -49,19 +51,25 @@ export function useFrameVideo(video: HTMLVideoElement | null, line: Timeline, st
     if (!video) return
     let alive = true
     let handle = 0
+    const show = (f: number) => {
+      // a picture from before the latest seek must not move the controls back
+      if (video.seeking) return
+      setFrame(f)
+      setTarget(f)
+    }
     const hasCallback = 'requestVideoFrameCallback' in video
     const presented = (_: number, meta: { mediaTime: number }) => {
       if (!alive) return
-      setFrame(nearestFrame(line, meta.mediaTime))
+      show(nearestFrame(line, meta.mediaTime))
       handle = video.requestVideoFrameCallback(presented)
     }
     const tick = () => {
-      if (!video.paused) setFrame(frameAt(line, video.currentTime))
+      if (!video.paused) show(frameAt(line, video.currentTime))
       handle = requestAnimationFrame(tick)
     }
     if (hasCallback) handle = video.requestVideoFrameCallback(presented)
     else handle = requestAnimationFrame(tick)
-    const seeked = () => setFrame(frameAt(line, video.currentTime))
+    const seeked = () => show(frameAt(line, video.currentTime))
     const state = () => setPlaying(!video.paused)
     const ready = () => (video.currentTime = seekTime(line, start))
     video.addEventListener('seeked', seeked)
@@ -82,5 +90,5 @@ export function useFrameVideo(video: HTMLVideoElement | null, line: Timeline, st
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [video, line])
 
-  return { frame, playing, seek }
+  return { frame, target, playing, seek }
 }
