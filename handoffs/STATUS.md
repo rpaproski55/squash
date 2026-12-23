@@ -50,12 +50,12 @@ Design, Planning, Build, Review. Mapped from `docs/PRODUCT_BRIEF.md`:
   side with the clip, with key positions, metrics and feedback. Both filming
   angles (behind the glass, side-on inside the court); the owner taps the
   shot. Design of the standalone swing test
-  drafted 2026-12-23 (`handoffs/swing-review/design.md`): Claude marks joints
+  approved by the owner 2026-12-23 (`handoffs/swing-review/design.md`): Claude marks joints
   on the clip's frames, code solves them into a normal pose clip, and the
   existing mannequin replays it beside the clip on a private page. The first try
-  counts; one fix round is recorded separately. **Waits on the owner:** approve
-  the draft, and film one side-on clip (the two back angles exist). Next: build
-  the test. In-app work is designed only after it passes. Rally recreation is deferred to a possible later
+  counts; one fix round is recorded separately. Next: build the test
+  (`/build swing-review`). **Waits on the owner:** film one side-on clip (the
+  two back angles exist); the build does not need it to start. In-app work is designed only after it passes. Rally recreation is deferred to a possible later
   feature (outline kept at the bottom of the spec).
 
 ## Parked ideas (future, once the core is fleshed out and robust)

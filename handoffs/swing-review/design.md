@@ -1,4 +1,5 @@
-Status: draft · 2026-12-23 · architect (claude-opus-5-6)
+Status: approved · 2026-12-23 · architect (claude-opus-5-6); approved by the owner
+2026-12-23
 
 # Design: swing-review, the standalone swing test
 
@@ -595,5 +596,5 @@ Smoke items for the owner:
 
 ## Questions for the owner
 
-None beyond approving this draft. Two readings to check: how "within about 2
-frames" is scored, and the extra "which one is yours?" step.
+None. The owner approved the design on 2026-12-23, including how "within about 2
+frames" is scored and the extra "which one is yours?" step.
