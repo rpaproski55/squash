@@ -76,8 +76,8 @@ export interface Swing {
   frozenAt: string
 }
 
-/** The swing as the page reads it: plus the browser/ffmpeg time offset. */
-export type SwingDoc = Swing & { offset: number; hash?: string }
+/** The swing as the page reads it: plus the browser/ffmpeg time offset and the frame's width / height. */
+export type SwingDoc = Swing & { offset: number; aspect: number; hash?: string }
 
 export type MineAnswer = 'yes' | 'partly' | 'no'
 /** Which of the two mannequins the owner picked as theirs. */

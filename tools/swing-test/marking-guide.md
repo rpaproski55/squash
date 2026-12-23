@@ -1,0 +1,55 @@
+# Marking guide (design.md step 3)
+
+Claude marks, code solves. Be a camera, not a coach: mark what is in the
+picture, not where a good player would be.
+
+## Court points (`court.json`)
+
+`[{ "point": "short-right", "x": 1512, "y": 803 }, …]`, full-frame pixels, at
+least 6, all from one sharp frame, using crops. Mark the **centre** of a painted
+line. Names are in `src/swing/courtPoints.ts`. Spread them out, and include some
+that are not on the floor (tin, service line, back wall out line) when visible.
+
+`boxR-front` is where the right box's inner line meets the short line, `-back`
+its back inner corner, `-back-wall` where its back line meets the side wall.
+
+If the phone may have moved, mark the same points on the last frame of the
+window too (`court-end.json`).
+
+## The five positions (`events.json`)
+
+`{ "ready": { "frame": 90, "seen": "seen" }, … }`
+
+| Position | The frame where |
+|---|---|
+| ready | the last still moment before the first move toward the ball |
+| backswing | the racquet is furthest back, just before it starts forward |
+| contact | the ball is on the strings, or the nearest frame to it |
+| follow | the racquet stops moving away after the hit |
+| recovery | the front foot first leaves the floor to go back |
+
+## Joints (`pass1.json`, `pass2.json`)
+
+`[{ "frame": 120, "joints": { "head": { "x": 512, "y": 188, "seen": "seen" }, … } }]`
+
+- All 16 joints on every frame in the plan. `x` and `y` are 0 to 1000 inside
+  that frame's crop, read off the grid. Never convert to frame pixels yourself.
+- `L` and `R` are the player's own left and right, not the screen's. From
+  behind they match the screen; check anyway on every frame after the turn.
+- `head` is the centre of the head. `toe` is the tip of the shoe. `hand` is the
+  wrist. `racquetHead` is the centre of the strings.
+- `seen`: the joint itself is visible. `blurred`: smeared or partly covered,
+  the position is a best estimate. `hidden`: do not guess, give no position.
+- Pass 1 goes in time order. Pass 2 goes in the plan's shuffled order, into a
+  new file, without opening pass 1.
+
+## Plants (`plants.json`)
+
+`[{ "foot": "L", "from": 96, "to": 150 }]`: that foot stays on one spot between
+those two frames. Each plant must include at least one marked frame with that
+ankle or toe visible, and plants of one foot must not overlap.
+
+## Crops (`crops.json`)
+
+Written by `frames.mjs crop`. Size is 1.3 × the player's height in pixels,
+racquet included, the same for every frame of a clip.
