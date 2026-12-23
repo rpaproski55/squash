@@ -12,9 +12,15 @@ import type { FrameState, StageRenderer } from './types'
  * docs/animation/prototypes/straight-drive.html. Reads only FrameState.
  */
 
+type PartName = 'head' | 'torso' | 'legs' | 'offArm' | 'hitArm' | 'racquet'
 type Part =
-  | { depth: number; tint: 'near' | 'far' | 'hit'; path: () => void }
-  | { depth: number; racquet: Racquet }
+  | { depth: number; part: PartName; tint: 'near' | 'far' | 'hit'; path: () => void }
+  | { depth: number; part: PartName; racquet: Racquet }
+
+/** Opacity of a part that is not certain. */
+const UNSURE_ALPHA = 0.35
+/** Nothing closer to the camera than this (metres) is drawn, for cameras that stand inside the court. */
+const NEAR = 0.1
 
 export class CanvasStageRenderer implements StageRenderer {
   private ctx: CanvasRenderingContext2D
@@ -62,7 +68,7 @@ export class CanvasStageRenderer implements StageRenderer {
     const ballBehind = !!ball && this.P.toCam(ball)[2] > pelvisDepth
     const drawBall = () => (sc ? this.drawBallAndTrail(sc, f.t) : ball && this.drawBall(ball))
     if (ballBehind) drawBall()
-    for (const fig of f.figures) this.drawFigure(fig, !!f.skeleton)
+    f.figures.forEach((fig, i) => this.drawFigure(fig, !!f.skeleton, i ? undefined : f.unsure, !i && !!f.faceUnknown))
     if (!ballBehind) drawBall()
     if (sc) this.drawMarks(sc, f.t, !!f.reduced)
     if (f.fade && f.fade > 0) {
@@ -76,8 +82,23 @@ export class CanvasStageRenderer implements StageRenderer {
   /* ---------- helpers ---------- */
   private pj = (p: Vec3): Projected => this.P.project(p)
 
-  private poly(pts: Vec3[], fill?: string, stroke?: string, lw?: number) {
+  /** The part of a polygon in front of the camera. Unchanged when all of it is. */
+  private clipNear(pts: Vec3[]): Vec3[] {
+    const d = pts.map((p) => this.P.toCam(p)[2])
+    if (d.every((z) => z >= NEAR)) return pts
+    const out: Vec3[] = []
+    pts.forEach((a, i) => {
+      const j = (i + 1) % pts.length
+      if (d[i] >= NEAR) out.push(a)
+      if (d[i] >= NEAR !== d[j] >= NEAR) out.push(V.lerp(a, pts[j], (NEAR - d[i]) / (d[j] - d[i])))
+    })
+    return out
+  }
+
+  private poly(points: Vec3[], fill?: string, stroke?: string, lw?: number) {
     const { ctx } = this
+    const pts = this.clipNear(points)
+    if (!pts.length) return
     ctx.beginPath()
     pts.forEach((p, i) => {
       const q = this.pj(p)
@@ -104,8 +125,10 @@ export class CanvasStageRenderer implements StageRenderer {
 
   private line3(a: Vec3, b: Vec3, color: string, lw: number, dash?: number[]) {
     const { ctx } = this
-    const A = this.pj(a)
-    const B = this.pj(b)
+    const ends = this.clipNear([a, b])
+    if (ends.length < 2) return
+    const A = this.pj(ends[0])
+    const B = this.pj(ends[1])
     ctx.beginPath()
     ctx.moveTo(A.x, A.y)
     ctx.lineTo(B.x, B.y)
@@ -206,43 +229,43 @@ export class CanvasStageRenderer implements StageRenderer {
     const parts: Part[] = []
     const cam = (p: Vec3) => this.P.toCam(p)[2]
     const torsoDepth = (cam(f.chest) + cam(f.pelvis)) / 2
-    const limb = (a: Vec3, b: Vec3, r: readonly [number, number], tint: 'near' | 'far' | 'hit') => {
+    const limb = (part: PartName, a: Vec3, b: Vec3, r: readonly [number, number], tint: 'near' | 'far' | 'hit') => {
       const A = this.pj(a)
       const B = this.pj(b)
-      parts.push({ depth: (A.depth + B.depth) / 2, tint, path: () => this.capsule(A, r[0] * A.scale, B, r[1] * B.scale) })
+      parts.push({ depth: (A.depth + B.depth) / 2, part, tint, path: () => this.capsule(A, r[0] * A.scale, B, r[1] * B.scale) })
     }
-    const dot = (p: Vec3, r: number, tint: 'near' | 'far' | 'hit', bias: number) => {
+    const dot = (part: PartName, p: Vec3, r: number, tint: 'near' | 'far' | 'hit', bias: number) => {
       const q = this.pj(p)
-      parts.push({ depth: q.depth + bias, tint, path: () => { ctx.beginPath(); ctx.arc(q.x, q.y, r * q.scale, 0, 7) } })
+      parts.push({ depth: q.depth + bias, part, tint, path: () => { ctx.beginPath(); ctx.arc(q.x, q.y, r * q.scale, 0, 7) } })
     }
     const farTint = (p: Vec3) => (cam(p) > torsoDepth + 0.04 ? 'far' : 'near')
     for (const leg of [f.legL, f.legR]) {
       const tint = farTint(leg.knee)
-      limb(leg.hip, leg.knee, LIMB_R.thigh, tint)
-      limb(leg.knee, leg.ankle, LIMB_R.shin, tint)
-      limb(leg.heel, leg.toe, LIMB_R.foot, tint)
+      limb('legs', leg.hip, leg.knee, LIMB_R.thigh, tint)
+      limb('legs', leg.knee, leg.ankle, LIMB_R.shin, tint)
+      limb('legs', leg.heel, leg.toe, LIMB_R.foot, tint)
     }
     // torso: capsule from chest to pelvis plus a shoulder bar and a hip bar so it has width from every angle
-    limb(V.lerp(f.chest, f.pelvis, 0.08), f.pelvis, [LIMB_R.torsoTop, LIMB_R.torsoBot], 'near')
-    limb(f.shoulderL, f.shoulderR, [LIMB_R.shoulderBar, LIMB_R.shoulderBar], 'near')
-    limb(f.hipL, f.hipR, [LIMB_R.hipBar, LIMB_R.hipBar], 'near')
-    limb(f.chest, f.head, LIMB_R.neck, 'near')
-    dot(f.head, BODY.headR, 'near', -0.01)
+    limb('torso', V.lerp(f.chest, f.pelvis, 0.08), f.pelvis, [LIMB_R.torsoTop, LIMB_R.torsoBot], 'near')
+    limb('torso', f.shoulderL, f.shoulderR, [LIMB_R.shoulderBar, LIMB_R.shoulderBar], 'near')
+    limb('torso', f.hipL, f.hipR, [LIMB_R.hipBar, LIMB_R.hipBar], 'near')
+    limb('torso', f.chest, f.head, LIMB_R.neck, 'near')
+    dot('head', f.head, BODY.headR, 'near', -0.01)
     {
       const tint = farTint(f.armL.elbow)
-      limb(f.armL.shoulder, f.armL.elbow, LIMB_R.upper, tint)
-      limb(f.armL.elbow, f.armL.hand, LIMB_R.fore, tint)
-      dot(f.armL.hand, LIMB_R.hand, tint, 0)
+      limb('offArm', f.armL.shoulder, f.armL.elbow, LIMB_R.upper, tint)
+      limb('offArm', f.armL.elbow, f.armL.hand, LIMB_R.fore, tint)
+      dot('offArm', f.armL.hand, LIMB_R.hand, tint, 0)
     }
     // hitting arm: accent colour
-    limb(f.armR.shoulder, f.armR.elbow, LIMB_R.upper, 'hit')
-    limb(f.armR.elbow, f.armR.hand, LIMB_R.fore, 'hit')
-    dot(f.armR.hand, LIMB_R.hand, 'hit', -0.02)
-    parts.push({ depth: this.pj(f.racquet.head).depth, racquet: f.racquet })
+    limb('hitArm', f.armR.shoulder, f.armR.elbow, LIMB_R.upper, 'hit')
+    limb('hitArm', f.armR.elbow, f.armR.hand, LIMB_R.fore, 'hit')
+    dot('hitArm', f.armR.hand, LIMB_R.hand, 'hit', -0.02)
+    parts.push({ depth: this.pj(f.racquet.head).depth, part: 'racquet', racquet: f.racquet })
     return parts.sort((a, b) => b.depth - a.depth)
   }
 
-  private drawRacquet(rq: Racquet) {
+  private drawRacquet(rq: Racquet, alpha: number, faceUnknown: boolean) {
     const { ctx, c } = this
     const B = BODY
     const w = V.norm(V.cross(rq.face, rq.dir))
@@ -273,13 +296,18 @@ export class CanvasStageRenderer implements StageRenderer {
       ctx.stroke()
     }
     const s = th.scale
+    if (alpha !== 1) ctx.globalAlpha = alpha
+    if (faceUnknown) ctx.setLineDash([4, 4])
     outline(Math.max(2.2, 0.03 * s) + 2.5, c['figure-edge'])
-    ringPath()
-    ctx.globalAlpha = 0.22
-    ctx.fillStyle = c.accent
-    ctx.fill()
-    ctx.globalAlpha = 1
+    if (!faceUnknown) {
+      ringPath()
+      ctx.globalAlpha = 0.22 * alpha
+      ctx.fillStyle = c.accent
+      ctx.fill()
+      ctx.globalAlpha = alpha
+    }
     outline(Math.max(2.2, 0.03 * s), c.racquet)
+    if (faceUnknown) ctx.setLineDash([])
     // grip
     ctx.strokeStyle = c.racquet
     ctx.lineWidth = Math.max(3, 0.045 * s)
@@ -287,16 +315,19 @@ export class CanvasStageRenderer implements StageRenderer {
     ctx.moveTo(g0.x, g0.y)
     ctx.lineTo(g1.x, g1.y)
     ctx.stroke()
+    if (alpha !== 1) ctx.globalAlpha = 1
   }
 
-  private drawFigure(f: FigurePose, skeleton: boolean) {
+  private drawFigure(f: FigurePose, skeleton: boolean, unsure: FrameState['unsure'], faceUnknown: boolean) {
     const { ctx, c } = this
     const col = { near: c.figure, far: c['figure-far'], hit: c.accent }
     for (const p of this.figureParts(f)) {
+      const alpha = unsure?.has(p.part) ? UNSURE_ALPHA : 1
       if ('racquet' in p) {
-        this.drawRacquet(p.racquet)
+        this.drawRacquet(p.racquet, alpha, faceUnknown)
         continue
       }
+      if (alpha !== 1) ctx.globalAlpha = alpha
       p.path()
       ctx.lineWidth = 2.5
       ctx.strokeStyle = c['figure-edge']
@@ -305,6 +336,7 @@ export class CanvasStageRenderer implements StageRenderer {
       p.path()
       ctx.fillStyle = col[p.tint]
       ctx.fill()
+      if (alpha !== 1) ctx.globalAlpha = 1
     }
     if (skeleton) {
       const bones: [Vec3, Vec3][] = [
