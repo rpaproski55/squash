@@ -99,7 +99,7 @@ const http = createHttp((req, res) => {
 }).listen(0)
 const url = `http://localhost:${http.address().port}/`
 const context = await browser.newContext({ viewport: { width: 390, height: 844 } })
-await context.addInitScript(() => {
+const stubDb = () => {
   const subs = {}
   const get = (p) => localStorage.getItem('db:' + p)
   const snap = (p) => ({ exists: get(p) !== null, data: () => JSON.parse(get(p)) })
@@ -117,7 +117,8 @@ await context.addInitScript(() => {
   })
   window.db = { doc }
   window.claude = { use: async () => window.db }
-})
+}
+await context.addInitScript(stubDb)
 const page = await context.newPage()
 const errors = []
 page.on('pageerror', (e) => errors.push(e.message))
@@ -317,6 +318,26 @@ for (const id of ['c1', 'c2', 'c3', 'c1-fix']) write(join(out, 'db', 'judgements
 console.log('   ', node('run.mjs', 'score', join(out, 'db')).trim())
 const record = readFileSync(env.SWING_RECORD, 'utf8')
 check(record.includes('**Result: pass**') && record.includes('After fixes (does not change the result): c1 yes'), 'the made-up run scores as a pass')
+// a clip loaded in beside the page: nothing to choose, tap or type
+const hosted = await browser.newContext({ viewport: { width: 390, height: 844 } })
+await hosted.addInitScript(stubDb)
+const phone = await hosted.newPage()
+phone.on('pageerror', (e) => errors.push(e.message))
+await phone.route('**/clips/c1.webm', (r) => r.fulfill({ contentType: 'video/webm', body: readFileSync(join(out, 'c1.webm')) }))
+await phone.goto(url)
+await phone.evaluate(([clip, swing]) => {
+  localStorage.setItem('db:clips/c1', JSON.stringify(clip))
+  localStorage.setItem('db:swings/c1', JSON.stringify(swing))
+}, [{ angle: 'behind', duration: 6, video: './clips/c1.webm' }, swings.c1])
+await phone.reload()
+await phone.getByRole('button', { name: 'Lock in my five' }).waitFor()
+await phone.waitForFunction(() => document.querySelector('video')?.readyState >= 2)
+check(
+  (await phone.locator('input[type=file], input[type=number], nav button').count()) === 0,
+  'a loaded-in clip opens straight on the five moments',
+)
+await hosted.close()
+
 check(errors.length === 0, `no page errors ${errors.join('; ')}`)
 
 await browser.close()

@@ -54,3 +54,17 @@ turn). Single swings can be worse: one side-on case was 15 cm off in 3D.
    marking joints), `load.mjs`, `e2e.mjs`, `src/swing/synthetic.ts`.
 9. `vite.config.ts` for the page avoids Node imports so it typechecks without
    `@types/node`.
+
+## After the build (2026-12-24)
+
+The owner asked for this to be simpler: they hand over a clip and Claude runs the
+test. Added: `frames.mjs host` and a `video` field on `clips/<id>`, so Claude can
+publish a copy of the clip beside the private page. The owner then chooses no
+file, taps nothing and types no height. They still mark the five moments before
+any replay is shown, so the bar is unchanged.
+
+This departs from the design's "plays the video from the owner's own device": a
+copy of the clip would sit in the owner-only page until the round ends. Asked in
+the thread; no real clip is loaded in before the owner answers. `npm run build`,
+`tsc` and `e2e.mjs` pass; the copy was checked to keep every frame time. H.264
+playback on a real phone is not checked.

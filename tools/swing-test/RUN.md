@@ -14,8 +14,11 @@
 - **Trim** each to 5 to 10 seconds around the shot, keep that trimmed file, and
   upload **that same file** to the thread. Uploads are limited to 30 MB.
 
-Then open the page, save your height (bottom of the page), and for each clip choose the same file and
-press "This is the shot".
+Send your height with the first clip. Claude trims the clip, loads it into your
+private page and builds the replay. You then open the page once per clip: mark
+five moments, pick your mannequin, say if it is your swing and flag wrong parts.
+(Choosing the file and tapping the shot on the page still works if you would
+rather the video never leaves your device.)
 
 ## Publishing the page (once)
 

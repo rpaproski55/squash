@@ -20,7 +20,7 @@ function useDoc<T>(db: Db, path: string, onError: () => void): T | null | undefi
   return value
 }
 
-function Clip({ db, id, angle, url, onFile, onError }: {
+function Clip({ db, id, angle, url: picked, onFile, onError }: {
   db: Db
   id: ClipId
   angle: Angle
@@ -35,6 +35,9 @@ function Clip({ db, id, angle, url, onFile, onError }: {
   const fixJudged = useDoc<Judgement>(db, `judgements/${id}-fix`, onError)
   const [wrongFile, setWrongFile] = useState(false)
   if ([clip, first, fix, judged, fixJudged].includes(undefined)) return <p>Loading…</p>
+  // a clip Claude loaded in plays from beside the page
+  const hosted = clip?.video
+  const url = hosted ?? picked
 
   const put = (path: string, round: 'first' | 'fix', fields: Partial<Judgement>) =>
     save(db, path, { clip: id, round, ...fields }).catch(onError)
@@ -56,12 +59,12 @@ function Clip({ db, id, angle, url, onFile, onError }: {
 
   const inFix = !!fix && !!judged?.wrong && !fixJudged?.wrong
   const done = !!judged?.wrong && !inFix
-  const needsVideo = !done && !(first && judged?.positions && !judged.pick) && !(clip?.started && !first)
+  const needsVideo = !hosted && !done && !(first && judged?.positions && !judged.pick) && !(clip?.started && !first)
 
   let step = null
   if (done) step = <p>Done. Thank you: Claude scores it from here.</p>
   else if (!first) {
-    if (clip?.started) step = <p>Claude is working on this one.</p>
+    if (clip?.started || hosted) step = <p>Claude is working on this one.</p>
     else if (url) step = <TapStep url={url} saved={clip ?? null} onTap={(doc) => save(db, `clips/${id}`, { ...doc, angle })} />
   } else if (judged?.positions && !judged.pick) {
     step = <PickStep swing={first} onPick={(pick) => put(`judgements/${id}`, 'first', { pick })} />
@@ -96,6 +99,18 @@ function Clip({ db, id, angle, url, onFile, onError }: {
   )
 }
 
+const CLIP_IDS = CLIPS.map((c) => c.id)
+
+/** Which clips Claude has loaded in. When there are any, the owner only needs those. */
+function useHosted(db: Db, onError: () => void): ClipId[] {
+  const [hosted, setHosted] = useState<Partial<Record<ClipId, boolean>>>({})
+  useEffect(() => {
+    const stops = CLIP_IDS.map((id) => watch<ClipDoc>(db, `clips/${id}`, (doc) => setHosted((h) => ({ ...h, [id]: !!doc?.video })), onError))
+    return () => stops.forEach((stop) => stop())
+  }, [db, onError])
+  return CLIP_IDS.filter((id) => hosted[id])
+}
+
 function Height({ db, onError }: { db: Db; onError: () => void }) {
   const player = useDoc<{ heightCm: number }>(db, 'settings/player', onError)
   const [value, setValue] = useState('')
@@ -115,30 +130,39 @@ function Height({ db, onError }: { db: Db; onError: () => void }) {
 
 export function App() {
   const [db, setDb] = useState<Db | null>()
-  const [failed, setFailed] = useState(false)
-  const [current, setCurrent] = useState<ClipId>('c1')
-  const [urls, setUrls] = useState<Partial<Record<ClipId, string | null>>>({})
-  const [onError] = useState(() => () => setFailed(true))
   useEffect(() => {
     openDb().then(setDb, () => setDb(null))
   }, [])
 
   if (db === undefined) return <main><p>Loading…</p></main>
   if (!db) return <main><h1>Swing test</h1><p>Saving isn't available in this view. Open the page on claude.ai, signed in.</p></main>
-  const clip = CLIPS.find((c) => c.id === current)!
+  return <Test db={db} />
+}
+
+function Test({ db }: { db: Db }) {
+  const [failed, setFailed] = useState(false)
+  const [chosen, setCurrent] = useState<ClipId>('c1')
+  const [urls, setUrls] = useState<Partial<Record<ClipId, string | null>>>({})
+  const [onError] = useState(() => () => setFailed(true))
+  const hosted = useHosted(db, onError)
+  const tabs = hosted.length ? CLIPS.filter((c) => hosted.includes(c.id)) : CLIPS
+  const clip = tabs.find((c) => c.id === chosen) ?? tabs[0]
+  const current = clip.id
   return (
     <main>
       <h1>Swing test</h1>
-      <p className="note">Pick a clip below. Save your height at the bottom of the page first.</p>
+      {!hosted.length && <p className="note">Pick a clip below. Save your height at the bottom of the page first.</p>}
       {failed && <p role="alert">Something didn't load or save. Check your connection and reload.</p>}
-      <nav className="row">
-        {CLIPS.map((c) => (
-          <button key={c.id} aria-pressed={c.id === current} onClick={() => setCurrent(c.id)}>{c.name}</button>
-        ))}
-      </nav>
+      {tabs.length > 1 && (
+        <nav className="row">
+          {tabs.map((c) => (
+            <button key={c.id} aria-pressed={c.id === current} onClick={() => setCurrent(c.id)}>{c.name}</button>
+          ))}
+        </nav>
+      )}
       <Clip key={current} db={db} id={clip.id} angle={clip.angle} url={urls[current] ?? null} onFile={(url) => setUrls((u) => ({ ...u, [current]: url }))} onError={onError} />
       {/* below the clip, so the two pictures stay on screen */}
-      <Height db={db} onError={onError} />
+      {!hosted.length && <Height db={db} onError={onError} />}
     </main>
   )
 }

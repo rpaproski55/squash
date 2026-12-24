@@ -18,7 +18,15 @@ export const POSITION_NAMES: Record<KeyPosition, [name: string, definition: stri
 const PART_NAMES: Record<Part, string> = { head: 'Head', torso: 'Body', legs: 'Legs', offArm: 'Other arm', hitArm: 'Racquet arm', racquet: 'Racquet' }
 const SPEEDS: [number, string][] = [[1, '1×'], [0.5, '½×'], [0.25, '¼×']]
 
-export interface ClipDoc { angle: string; duration: number; time: number; fingerprint: string; started?: boolean }
+export interface ClipDoc {
+  angle: string
+  duration: number
+  time: number
+  fingerprint: string
+  started?: boolean
+  /** A copy of the clip published beside the page by Claude: nothing to choose or tap. */
+  video?: string
+}
 
 /** The video box, keeping the clip's own shape. */
 function VideoBox({ url, aspect, onVideo }: { url: string; aspect: number; onVideo: (v: HTMLVideoElement | null) => void }) {

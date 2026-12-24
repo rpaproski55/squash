@@ -7,6 +7,7 @@
  *   node tools/swing-test/frames.mjs all   <id> <startFrame> <endFrame>
  *   node tools/swing-test/frames.mjs crop  <id> <frame> <x> <y> <size>
  *   node tools/swing-test/frames.mjs match <id> <fingerprint.json>   ({ "time": s, "fingerprint": base64 })
+ *   node tools/swing-test/frames.mjs host  <id>   a copy to publish beside the page, instead of match
  *
  * Everything goes to .video-test/swing/<id>/ (gitignored). Needs ffmpeg and ffprobe.
  */
@@ -136,9 +137,30 @@ function match(id, file) {
   console.log(`Tapped frame is ${best.n}. Offset (browser - ffmpeg) ${info.offset.toFixed(4)} s.`)
 }
 
+/**
+ * An H.264 copy that any phone plays, with the same frames at the same times. No
+ * B-frames, so the browser's clock starts where ffmpeg's does: the offset is 0
+ * and the owner has no frame to tap.
+ */
+function host(id) {
+  const info = readInfo(id)
+  const out = join(dirOf(id), 'host.mp4')
+  run('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-i', clipOf(id), '-map', '0:v:0', '-an',
+    '-vf', "scale='min(1280,iw)':-2", '-c:v', 'libx264', '-bf', '0', '-g', '15', '-crf', '23', '-pix_fmt', 'yuv420p',
+    '-fps_mode', 'passthrough', '-enc_time_base', '-1', '-movflags', '+faststart', out])
+  const stamps = run('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'frame=best_effort_timestamp_time', '-of', 'csv=p=0', out])
+    .split('\n').map((l) => parseFloat(l)).filter(Number.isFinite)
+  if (stamps.length !== info.frameTimes.length) fail(`The copy has ${stamps.length} frames, the clip ${info.frameTimes.length}.`)
+  const drift = Math.max(...stamps.map((t, i) => Math.abs(t - info.frameTimes[i])))
+  if (Math.abs(stamps[0]) > 0.001 || drift > 0.002) fail(`The copy's frame times differ (start ${stamps[0]} s, up to ${drift.toFixed(4)} s).`)
+  info.offset = 0
+  writeJson(join(dirOf(id), 'info.json'), info)
+  console.log(`${out}: ${stamps.length} frames, same times. Publish as clips/${id}.mp4 and set clips/${id} { "video": "./clips/${id}.mp4", "angle": "${info.angle}", "duration": ${info.duration.toFixed(3)} }.`)
+}
+
 const [cmd, ...args] = process.argv.slice(2)
-const commands = { probe: [probe, 3], all: [all, 3], crop: [crop, 5], match: [match, 2] }
-if (!commands[cmd] || args.length !== commands[cmd][1]) fail('Usage: frames.mjs probe|all|crop|match … (see the top of the file)')
+const commands = { probe: [probe, 3], all: [all, 3], crop: [crop, 5], match: [match, 2], host: [host, 1] }
+if (!commands[cmd] || args.length !== commands[cmd][1]) fail('Usage: frames.mjs probe|all|crop|match|host … (see the top of the file)')
 try {
   commands[cmd][0](...args)
 } catch (e) {

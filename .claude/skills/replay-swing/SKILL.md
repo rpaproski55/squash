@@ -10,6 +10,14 @@ Read `tools/swing-test/marking-guide.md` first. Everything personal stays in
 `.video-test/swing/<id>/` and the private page. Never commit clips, frames,
 marks, swings, the player's height or notes.
 
+**Loaded-in clips (the usual way).** The owner uploads the clip to the thread
+and does nothing else until judging. Trim it to 5 to 10 s around the shot
+yourself (re-encode, keeping every frame), then `frames.mjs probe` and
+`frames.mjs host <id>`. Publish `host.mp4` to the page as `clips/<id>.mp4` and
+write the `clips/<id>` document it prints. This replaces steps 1 and 2; take the
+height from the owner's message. The copy sits in their private page: remove it
+after the round.
+
 1. Read `clips/<id>` from the page's database (tapped `time`, `fingerprint`) and
    `settings/player` (`heightCm`). Then set `started: true` on `clips/<id>`, so
    the tap is locked. If `swings/<id>` exists, this is the fix round: see below.
