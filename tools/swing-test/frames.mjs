@@ -6,6 +6,7 @@
  *   node tools/swing-test/frames.mjs probe <clip> <c1|c2|c3> <behind|behind-right|side>
  *   node tools/swing-test/frames.mjs all   <id> <startFrame> <endFrame>
  *   node tools/swing-test/frames.mjs crop  <id> <frame> <x> <y> <size>
+ *   node tools/swing-test/frames.mjs sheet <id> <startFrame> <endFrame> <x> <y> <size>   every frame, numbered, for picking positions
  *   node tools/swing-test/frames.mjs match <id> <fingerprint.json>   ({ "time": s, "fingerprint": base64 })
  *   node tools/swing-test/frames.mjs host  <id>   a copy to publish beside the page, instead of match
  *
@@ -105,6 +106,24 @@ function crop(id, frame, x, y, size) {
   console.log(`${out}  (x ${box.x}, y ${box.y}, size ${box.size})`)
 }
 
+/** Contact sheets of every frame in a range, so no position is picked between frames nobody looked at. */
+function sheet(id, start, end, x, y, size) {
+  const info = readInfo(id)
+  const a = Math.max(0, Number(start))
+  const b = Math.min(info.frameTimes.length - 1, Number(end))
+  const s = Math.round(Math.min(Number(size), info.width, info.height))
+  const clamp = (v, max) => Math.round(Math.min(max, Math.max(0, v)))
+  const [left, top] = [clamp(Number(x), info.width - s), clamp(Number(y), info.height - s)]
+  if (![a, b, s, left, top].every(Number.isInteger) || b < a) fail('Usage: sheet <id> <startFrame> <endFrame> <x> <y> <size>')
+  const dir = join(dirOf(id), 'sheets')
+  mkdirSync(dir, { recursive: true })
+  const name = `s${String(a).padStart(5, '0')}`
+  run('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-i', clipOf(id), '-vf',
+    `select='between(n,${a},${b})',crop=${s}:${s}:${left}:${top},scale=400:400,drawtext=text='%{eif\\:n+${a}\\:d}':x=6:y=6:fontsize=28:fontcolor=yellow:box=1:boxcolor=black,tile=5x4`,
+    '-fps_mode', 'passthrough', '-q:v', '2', join(dir, `${name}-%02d.jpg`)])
+  console.log(`${Math.ceil((b - a + 1) / 20)} sheet(s) of frames ${a} to ${b}: ${join(dir, name)}-*.jpg`)
+}
+
 /** Zero mean, unit spread, so brightness and contrast differences do not count. */
 function normalise(bytes) {
   const mean = bytes.reduce((s, v) => s + v, 0) / bytes.length
@@ -159,8 +178,8 @@ function host(id) {
 }
 
 const [cmd, ...args] = process.argv.slice(2)
-const commands = { probe: [probe, 3], all: [all, 3], crop: [crop, 5], match: [match, 2], host: [host, 1] }
-if (!commands[cmd] || args.length !== commands[cmd][1]) fail('Usage: frames.mjs probe|all|crop|match|host … (see the top of the file)')
+const commands = { probe: [probe, 3], all: [all, 3], crop: [crop, 5], sheet: [sheet, 6], match: [match, 2], host: [host, 1] }
+if (!commands[cmd] || args.length !== commands[cmd][1]) fail('Usage: frames.mjs probe|all|crop|sheet|match|host … (see the top of the file)')
 try {
   commands[cmd][0](...args)
 } catch (e) {

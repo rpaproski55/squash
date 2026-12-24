@@ -30,7 +30,7 @@ const good = [judge('c1'), judge('c2'), judge('c3', { isMine: 'partly', off: [9,
 describe('pass bar', () => {
   it('passes with yes on two, timing on two and nothing sure that was wrong', () => {
     const r = report(swings, good)
-    expect(r).toMatchObject({ result: 'fail', sureWrong: 3 }) // 9 frames out on a sure position is wrong
+    expect(r).toMatchObject({ result: 'fail', sureWrong: 2 }) // 9 frames out: wrong for backswing and contact, not for ready
     expect(report(swings, [good[0], good[1], judge('c3', { isMine: 'partly', off: [5, 5, 5, 0, 0] })]).result).toBe('pass')
   })
 
@@ -40,7 +40,7 @@ describe('pass bar', () => {
   })
 
   it('fails on (b) alone', () => {
-    const late = [3, 3, 0, 0, 0]
+    const late = [0, 3, 0, 0, 0]
     const r = report(swings, [judge('c1', { off: late }), judge('c2', { off: late }), judge('c3')])
     expect(r).toMatchObject({ result: 'fail', mySwing: 3, clipsInTime: 1, sureWrong: 0 })
   })
@@ -51,9 +51,19 @@ describe('pass bar', () => {
     expect(r).toMatchObject({ result: 'fail', mySwing: 3, clipsInTime: 3, sureWrong: 1 })
   })
 
-  it('fails a clip whose contact is out of time, even with the other four in', () => {
-    const r = report(swings, [judge('c1', { off: [0, 0, 3, 0, 0] }), judge('c2'), judge('c3')])
-    expect(r.clips[0]).toMatchObject({ positionsInTime: 4, inTime: false })
+  it('needs backswing, contact and follow-through all in time', () => {
+    for (const off of [[0, 3, 0, 0, 0], [0, 0, 3, 0, 0], [0, 0, 0, 3, 0]]) {
+      const r = report(swings, [judge('c1', { off }), judge('c2'), judge('c3')])
+      expect(r.clips[0]).toMatchObject({ positionsInTime: 4, inTime: false })
+    }
+  })
+
+  it('holds ready and recovery only to half a second', () => {
+    const near = report(swings, [judge('c1', { off: [15, 0, 0, 0, -15] }), judge('c2'), judge('c3')])
+    expect(near).toMatchObject({ result: 'pass', sureWrong: 0 })
+    expect(near.clips[0]).toMatchObject({ inTime: true })
+    const far = report(swings, [judge('c1', { off: [16, 0, 0, 0, -16] }), judge('c2'), judge('c3')])
+    expect(far.clips[0].sureWrong).toEqual(['ready: timing', 'recovery: timing'])
   })
 
   it('is incomplete until all three are judged', () => {

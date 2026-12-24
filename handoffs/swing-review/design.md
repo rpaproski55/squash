@@ -494,6 +494,18 @@ together as spec angle A.
 A clip replaced at the camera gate keeps its place in the 3. If no usable
 replacement comes, it counts as a "no".
 
+### Round 2 gate (owner, 2026-12-24)
+
+Replaces (b) and the timing half of (c) above; (a) is unchanged.
+
+- **(b)** on at least 2 of 3 clips, backswing, contact and follow-through are
+  **all** within 2 frames. Ready and recovery are reported, not counted.
+- **(c)** a sure position is wrong beyond 6 frames for those three, and beyond
+  15 (half a second) for ready and recovery.
+- **Clips:** three fresh ones, all from behind. Side-on waits until it is needed.
+- Round 1 keeps its result. Clip 1 can check the method but proves nothing,
+  because its answers have been seen.
+
 ### The fix round
 
 After all three first tries are judged and scored, Claude reads the notes,

@@ -150,7 +150,7 @@ const chooseClip = async (id, name) => {
   await page.locator('input[type=file]').setInputFiles(join(out, `${id}.webm`))
   await page.waitForFunction(() => document.querySelector('video')?.readyState >= 2)
 }
-const NAMES = { c1: 'Straight behind', c2: 'Behind right', c3: 'Side-on' }
+const NAMES = { c1: 'Clip 1', c2: 'Clip 2', c3: 'Clip 3' }
 const POSITIONS = { ready: 'Ready', backswing: 'Backswing', contact: 'Contact', follow: 'Follow-through', recovery: 'Recovery' }
 
 await page.goto(url)

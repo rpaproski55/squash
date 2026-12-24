@@ -18,15 +18,24 @@ window too (`court-end.json`).
 
 ## The five positions (`events.json`)
 
+**Look at every frame.** Find contact first, then run
+`frames.mjs sheet <id> <from> <to> <x> <y> <size>` from 3 s before contact to
+1.5 s after, and read all of it in order. Picking from a sampled sheet put
+ready, backswing and recovery 8 to 26 frames out on the first real clip.
+
 `{ "ready": { "frame": 90, "seen": "seen" }, … }`
 
 | Position | The frame where |
 |---|---|
-| ready | the last still moment before the first move toward the ball |
-| backswing | the racquet is furthest back, just before it starts forward |
+| ready | walking back from contact, the first pause before the move to **this** ball |
+| backswing | the last frame before the racquet head starts to travel down or forward; a racquet already level is past it |
 | contact | the ball is on the strings, or the nearest frame to it |
 | follow | the racquet stops moving away after the hit |
-| recovery | the front foot first leaves the floor to go back |
+| recovery | the front foot first leaves the floor on the step that carries the body back to the T; a follow-through step does not count |
+
+Mark a position `seen` only when you can name it to within 2 frames for
+backswing, contact and follow (6 for ready and recovery). Otherwise `blurred`,
+which the page does not claim as sure.
 
 ## Joints (`pass1.json`, `pass2.json`)
 
@@ -46,7 +55,8 @@ window too (`court-end.json`).
 ## Plants (`plants.json`)
 
 `[{ "foot": "L", "from": 96, "to": 150 }]`: that foot stays on one spot between
-those two frames. Each plant must include at least one marked frame with that
+those two frames. While a foot is moving, add one-frame plants on every other
+marked frame, or it slides between stances. Each plant must include at least one marked frame with that
 ankle or toe visible, and plants of one foot must not overlap.
 
 ## Crops (`crops.json`)

@@ -3,9 +3,15 @@
 Numbers only: counts, errors and general lessons. No clips, frames, marks,
 heights or notes. Written by `tools/swing-test/run.mjs score`.
 
-<!-- results -->
+## Round 1 (original gate, one clip, result kept)
 
-**Result: incomplete**
+Gate then: 4 of 5 positions within 2 frames including contact, and any position
+marked sure and more than 6 frames out fails (c). It could not pass: three sure
+positions were too far out. The owner changed the gate and asked for fresh clips
+before two more were run.
+
+
+**Result: stopped after clip 1 (could not pass)**
 
 - (a) "That's my swing" on 1 of 3 clips (needs 2).
 - (b) Key positions in time on 0 of 3 clips (needs 2).
@@ -21,3 +27,9 @@ Quality is court error, gap between the two marking passes, and fit error.
 | c1 | Straight behind (A) | yes | -26 / 8 / 0 / 1 / -14 | -867 / 267 / 0 / 33 / -467 | 2 of 5 | ready: timing, backswing: timing, recovery: timing | 10 of 30 | picked own | 3.5 px, 0.9 cm, 4.9 cm |
 
 After fixes: no fix round yet.
+
+## Round 2
+
+<!-- results -->
+
+Not run yet.

@@ -5,9 +5,9 @@ import { openDb, save, watch, type Db } from './db'
 import { CheckStep, MarkStep, PickStep, TapStep, WatchStep, type ClipDoc } from './steps'
 
 const CLIPS: { id: ClipId; angle: Angle; name: string }[] = [
-  { id: 'c1', angle: 'behind', name: 'Straight behind' },
-  { id: 'c2', angle: 'behind-right', name: 'Behind right' },
-  { id: 'c3', angle: 'side', name: 'Side-on' },
+  { id: 'c1', angle: 'behind', name: 'Clip 1' },
+  { id: 'c2', angle: 'behind-right', name: 'Clip 2' },
+  { id: 'c3', angle: 'side', name: 'Clip 3' },
 ]
 
 /** A document that is still loading is undefined; a missing one is null. */

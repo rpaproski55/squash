@@ -55,10 +55,12 @@ Design, Planning, Build, Review. Mapped from `docs/PRODUCT_BRIEF.md`:
   existing mannequin replays it beside the clip on a private page. The first try
   counts; one fix round is recorded separately. **Built 2026-12-23**
   (`build-notes.md`): checked end to end on made-up clips only, never on real
-  footage. The private page exists (link in the project thread). Next: review
-  (`/review swing-review`), then the run (`tools/swing-test/RUN.md`,
-  `/replay-swing`). **Waits on the owner:** film one side-on clip (the two back
-  angles exist) and upload the three trimmed clips. In-app work is designed only
+  footage. Round 1 (2026-12-24) stopped after one
+  real clip: the owner recognised the swing, but three positions were too far
+  out. The owner loosened the gate (design.md "Round 2 gate") and position
+  picking now uses every frame. **Waits on the owner:** three fresh
+  behind-angle clips. Code review (`/review swing-review`) is still to do.
+  In-app work is designed only
   after it passes. Rally recreation is deferred to a possible later feature
   (outline kept at the bottom of the spec).
 

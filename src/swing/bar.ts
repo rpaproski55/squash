@@ -2,9 +2,11 @@
 import { unsureAt } from './sure'
 import { KEY_POSITIONS, PARTS, type Angle, type Judgement, type KeyPosition, type Swing } from './types'
 
-export const SWING_BAR = { clips: 3, mySwing: 2, frames: 2, positionsPerClip: 4, clipsInTime: 2, sureWrong: 0 } as const
-/** A position marked sure and further out than this counts as a wrong sure part. */
-export const SURE_EVENT_FRAMES = 6
+export const SWING_BAR = { clips: 3, mySwing: 2, frames: 2, clipsInTime: 2, sureWrong: 0 } as const
+/** Round 2 gate: these must all be in time. Ready and recovery are fuzzier, so they are only held to (c). */
+export const STRICT_POSITIONS: readonly KeyPosition[] = ['backswing', 'contact', 'follow']
+/** A position marked sure and further out than this many frames counts as a wrong sure part. */
+export const SURE_EVENT_FRAMES: Record<KeyPosition, number> = { ready: 15, backswing: 6, contact: 6, follow: 6, recovery: 15 }
 export const LOOSE_MARKING_CM = 8
 
 export interface ClipReport {
@@ -50,7 +52,7 @@ function clipReport(s: Swing, j: Judgement | undefined): ClipReport {
       errorsFrames[k] = d
       errorsMs[k] = Math.round((s.frameTimes[event.frame] - s.frameTimes[own]) * 1000)
       if (Math.abs(d) <= SWING_BAR.frames) hit.add(k)
-      if (event.sure && Math.abs(d) > SURE_EVENT_FRAMES) sureWrong.push(`${k}: timing`)
+      if (event.sure && Math.abs(d) > SURE_EVENT_FRAMES[k]) sureWrong.push(`${k}: timing`)
     }
     const unsure = unsureAt(s.sure, event.t)
     solid += PARTS.length - unsure.size
@@ -63,7 +65,7 @@ function clipReport(s: Swing, j: Judgement | undefined): ClipReport {
     errorsFrames,
     errorsMs,
     positionsInTime: hit.size,
-    inTime: hit.size >= SWING_BAR.positionsPerClip && hit.has('contact'),
+    inTime: STRICT_POSITIONS.every((k) => hit.has(k)),
     sureWrong,
     solid,
     pick: j?.pick,
@@ -132,10 +134,10 @@ export function recordMarkdown(r: SwingReport, fixes: FixLine[] = []): string {
     `**Result: ${r.result}**`,
     '',
     `- (a) "That's my swing" on ${r.mySwing} of ${SWING_BAR.clips} clips (needs ${SWING_BAR.mySwing}).`,
-    `- (b) Key positions in time on ${r.clipsInTime} of ${SWING_BAR.clips} clips (needs ${SWING_BAR.clipsInTime}).`,
+    `- (b) Backswing, contact and follow-through all in time on ${r.clipsInTime} of ${SWING_BAR.clips} clips (needs ${SWING_BAR.clipsInTime}).`,
     `- (c) Sure parts that were wrong: ${r.sureWrong} (needs ${SWING_BAR.sureWrong}).`,
     group('Behind angles together (spec angle A)', behind),
-    group('Side-on (spec angle B)', side),
+    ...(side.length ? [group('Side-on (spec angle B)', side)] : []),
     '',
     'Positions are in the order ready / backswing / contact / follow-through / recovery. Errors are Claude minus owner.',
     'Quality is court error, gap between the two marking passes, and fit error.',
