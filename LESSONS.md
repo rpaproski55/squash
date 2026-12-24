@@ -23,3 +23,4 @@ doesn't repeat it. Read this file at the start of every build session.
   numbers, which starts with near-zero values and produced wildly distorted
   swings that looked like a solver bug. Instead: hash the seed first, and check
   generated test data looks sane before debugging the code under test.
+- Swing test, first real clip: ready, backswing and recovery were picked from sheets that skipped frames, marked sure, and were 8 to 26 frames out. Step through every frame around each position before calling it sure.
