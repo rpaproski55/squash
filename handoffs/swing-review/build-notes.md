@@ -65,6 +65,23 @@ any replay is shown, so the bar is unchanged.
 
 This departs from the design's "plays the video from the owner's own device": a
 copy of the clip would sit in the owner-only page until the round ends. Asked in
-the thread; no real clip is loaded in before the owner answers. `npm run build`,
+the thread; the owner then sent clips and asked Claude to take the action, so the
+first real clip is loaded in. `npm run build`,
 `tsc` and `e2e.mjs` pass; the copy was checked to keep every frame time. H.264
 playback on a real phone is not checked.
+
+## First real clip (c1, straight behind)
+
+Camera gate passed (3.5 px). Passes differ by 0.9 cm, fit error 4.9 cm.
+
+- **Plants are needed for moving feet too.** With plants only for the two
+  stances, the feet were interpolated across the whole approach (fit 9.7 cm).
+  One-frame plants on every other marked frame fixed it (5.6 cm). The marking
+  guide should say so.
+- **Marking corrected once** after the overlay: the far hip, hidden behind the
+  body when side-on, had been estimated instead of marked `hidden`.
+- **Frozen twice.** The first freeze came before that correction. It was deleted
+  and redone before anything reached the owner or the page.
+- **Pass 2 is weaker than designed.** The same model marked it straight after
+  pass 1, so the 0.9 cm agreement understates the real marking noise.
+- **Most parts draw faded,** so pass-bar part (c) is a weak test on this clip.
