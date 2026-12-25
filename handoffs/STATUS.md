@@ -58,8 +58,9 @@ Design, Planning, Build, Review. Mapped from `docs/PRODUCT_BRIEF.md`:
   footage. Round 1 (2026-12-24) stopped after one
   real clip: the owner recognised the swing, but three positions were too far
   out. The owner loosened the gate (design.md "Round 2 gate") and position
-  picking now uses every frame. **Waits on the owner:** three fresh
-  behind-angle clips. Code review (`/review swing-review`) is still to do.
+  picking now uses every frame. Round 2 (2026-12-25): two swings marked and on
+  the private page. **Waits on the owner:** judge both. A third clip is needed
+  only if exactly one of the two fails. Code review (`/review swing-review`) is still to do.
   In-app work is designed only
   after it passes. Rally recreation is deferred to a possible later feature
   (outline kept at the bottom of the spec).
