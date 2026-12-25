@@ -1,4 +1,5 @@
-Status: draft · 2026-12-25 · architect (claude-opus-5-6)
+Status: approved · 2026-12-25 · architect (claude-opus-5-6); approved by the owner
+2026-12-25
 
 # Design: swing review in the app
 
@@ -550,5 +551,4 @@ Owner's smoke check:
 
 ## Questions for the owner
 
-None open. The owner chose where it runs on 2026-12-25. The design itself still
-needs approval.
+None open. The owner chose where it runs and approved the design on 2026-12-25.
