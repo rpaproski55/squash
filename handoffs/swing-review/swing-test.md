@@ -48,3 +48,9 @@ Quality is court error, gap between the two marking passes, and fit error.
 | c2 | Straight behind (A) | yes | -1 / 0 / 0 / -1 / 12 | -33 / 0 / 0 / -33 / 400 | 4 of 5 | none | 11 of 30 | picked own | 1.7 px, 1.4 cm, 4.6 cm |
 
 After fixes: no fix round yet.
+
+## Outcome (owner, 2026-12-25)
+
+**Accepted by the owner** at one pass and one miss on two clips. No third clip
+was run. The measured result above is unchanged: the gate (2 of 3) was not met,
+and the owner judged the accuracy satisfactory to proceed.
