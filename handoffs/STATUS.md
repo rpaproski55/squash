@@ -53,10 +53,18 @@ Design, Planning, Build, Review. Mapped from `docs/PRODUCT_BRIEF.md`:
   approved by the owner 2026-12-23 (`handoffs/swing-review/design.md`): Claude marks joints
   on the clip's frames, code solves them into a normal pose clip, and the
   existing mannequin replays it beside the clip on a private page. The first try
-  counts; one fix round is recorded separately. Next: build the test
-  (`/build swing-review`). **Waits on the owner:** film one side-on clip (the
-  two back angles exist); the build does not need it to start. In-app work is designed only after it passes. Rally recreation is deferred to a possible later
-  feature (outline kept at the bottom of the spec).
+  counts; one fix round is recorded separately. **Built 2026-12-23**
+  (`build-notes.md`): checked end to end on made-up clips only, never on real
+  footage. Round 1 (2026-12-24) stopped after one
+  real clip: the owner recognised the swing, but three positions were too far
+  out. The owner loosened the gate (design.md "Round 2 gate") and position
+  picking now uses every frame. Round 2 (2026-12-25): one clip passed, one missed by
+  a frame; the owner accepted the test as it stands, no third clip. The app
+  design is next, in its own thread. Test code reviewed
+  2026-12-25 (`review.md`): approve with fixes. The fixes are in (`build-notes.md`);
+  a moving foot's depth is still not measured (F4).
+  In-app design follows that acceptance. Rally recreation is deferred to a possible later feature
+  (outline kept at the bottom of the spec).
 
 ## Parked ideas (future, once the core is fleshed out and robust)
 - **Engaging rally visualization** (Solo Squash reel, 2026-12-16): a rally
