@@ -10,7 +10,7 @@ import { useFrameVideo, type Timeline } from './video'
 
 export const POSITION_NAMES: Record<KeyPosition, [name: string, definition: string]> = {
   ready: ['Ready', 'The last still moment before your first move toward the ball.'],
-  backswing: ['Backswing', 'The racquet is furthest back, just before it starts forward.'],
+  backswing: ['Backswing', 'The last moment before the racquet pushes forward into the ball. A loop that runs straight into the hit counts as the swing.'],
   contact: ['Contact', 'The ball is on the strings, or the nearest frame to it.'],
   follow: ['Follow-through', 'The racquet stops moving away after the hit.'],
   recovery: ['Recovery', 'Your front foot first leaves the floor to go back.'],

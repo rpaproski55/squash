@@ -159,7 +159,7 @@ Shown on the page and used by Claude, so both mark the same thing.
 | Position | The frame where |
 |---|---|
 | Ready | the last still moment before the first move toward the ball |
-| Backswing | the racquet is furthest back, just before it starts forward |
+| Backswing | the last moment before the racquet pushes forward into the ball; a loop that runs on into contact is already the swing (owner, 2026-12-25) |
 | Contact | the ball is on the strings, or the nearest frame to it |
 | Follow-through | the racquet stops moving away after the hit |
 | Recovery | the front foot first leaves the floor to go back |

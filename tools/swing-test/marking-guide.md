@@ -28,7 +28,7 @@ ready, backswing and recovery 8 to 26 frames out on the first real clip.
 | Position | The frame where |
 |---|---|
 | ready | walking back from contact, the first pause before the move to **this** ball |
-| backswing | the last frame before the racquet head starts to travel down or forward; a racquet already level is past it |
+| backswing | the last frame before the racquet pushes forward into the ball (owner, 2026-12-25). A loop that runs on into contact without stopping is already the forward swing |
 | contact | the ball is on the strings, or the nearest frame to it |
 | follow | the racquet stops moving away after the hit |
 | recovery | the front foot first leaves the floor on the step that carries the body back to the T; a follow-through step does not count |
