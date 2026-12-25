@@ -59,7 +59,7 @@ they differ, it is drawn faded.
 This also mends the test's weakest spot: its two "independent" passes were the
 same model twice, so their agreement said little.
 
-**Where it runs (owner decision pending, this is the recommendation):** the
+**Where it runs (owner, 2026-12-25):** the
 whole squash app is published as a private page inside Claude. Claude calls use
 the owner's own plan. No server and no key. This extends the choice made for
 video coaching on 2026-12-06.
@@ -550,4 +550,5 @@ Owner's smoke check:
 
 ## Questions for the owner
 
-1. Where it runs first. Recommended: the app inside Claude.
+None open. The owner chose where it runs on 2026-12-25. The design itself still
+needs approval.
