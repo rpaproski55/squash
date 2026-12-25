@@ -14,6 +14,7 @@ import { solve } from './lsq'
 import { scalePose } from './scale'
 import { retimeStock } from './stock'
 import { partsSure } from './sure'
+import { validate } from './validate'
 import { JOINTS, KEY_POSITIONS, type ClipInfo, type Joint, type KeyPosition, type Marks, type Swing } from './types'
 
 /** The mannequin's standing height, from BODY. */
@@ -22,6 +23,10 @@ const SWEEPS = 4
 const MAX_STEPS = 12
 /** A joint mark is trusted to about this far, metres. */
 const MARK_SIGMA = 0.06
+/** Limits on lowering the pelvis so a foot can reach (mannequin metres), and the leg stretch that is an error. */
+const MAX_DROP = 0.3
+const MIN_PELVIS = 0.4
+const MAX_STRETCH = 1.15
 
 /** Solved channels and the width of the prior on each. */
 const SCALARS = ['pelvisHeight', 'hipYaw', 'chestYaw', 'lean', 'toeL', 'toeR'] as const
@@ -109,11 +114,16 @@ export function averageMarks(marks: Marks): Map<number, Partial<Record<Joint, Av
 }
 
 export function fitSwing(info: ClipInfo, marks: Marks, playerHeight: number): Swing {
+  validate(info, marks, playerHeight)
   const { width: w, height: h, frameTimes } = info
   const { camera, errorPx } = calibrate(marks.court, info.angle, w, h)
   const P = makeProjector(camera, w, h)
   const scale = playerHeight / MANNEQUIN_HEIGHT
   const obs = averageMarks(marks)
+  // a second pass identical to the first is a copy, not a second look
+  const compared = [...obs.values()].flatMap((joints) => Object.values(joints).flatMap((m) => (m.passes ? [m.passes] : [])))
+  const copied = compared.length >= JOINTS.length && compared.every(([a, b]) => a[0] === b[0] && a[1] === b[1])
+  if (copied) for (const joints of obs.values()) for (const m of Object.values(joints)) delete m.passes
   const frames = [...obs.keys()]
   if (frames.length < 5) throw new Error('At least five marked frames are needed.')
   const contact = marks.events.contact.frame
@@ -285,7 +295,12 @@ export function fitSwing(info: ClipInfo, marks: Marks, playerHeight: number): Sw
       if (Number.isFinite(c.passCm)) passDiffs.push(c.passCm)
       fitErrors.push(c.fitCm)
     }
-    return { t: times[i], sure: partsSure(check) }
+    const stands = (foot: 'L' | 'R') => marks.plants.some((p) => p.foot === foot && p.to > p.from && frame >= p.from && frame <= p.to)
+    const planted = { L: stands('L'), R: stands('R') }
+    const parts = partsSure(check)
+    // a foot in the air is cast to the floor too far away: right from the clip's angle, wrong from others
+    parts.legs &&= planted.L && planted.R
+    return { t: times[i], sure: parts, planted }
   })
 
   return {
@@ -299,7 +314,7 @@ export function fitSwing(info: ClipInfo, marks: Marks, playerHeight: number): Sw
     contactTime: frameTimes[contact],
     events,
     sure,
-    quality: { courtErrorPx: errorPx, passDiffCm: median(passDiffs), fitErrorCm: median(fitErrors) },
+    quality: { courtErrorPx: errorPx, passDiffCm: passDiffs.length ? median(passDiffs) : null, fitErrorCm: median(fitErrors) },
     frameTimes,
     duration: info.duration,
     model: '',
@@ -315,21 +330,33 @@ export function placeSwing(s: { figure: FigureClip; anchor: { x: number; y: numb
 /**
  * A foot can be mid-step between two marked frames, further out than the leg
  * can reach from the pelvis keyed there. Lower the pelvis on both sides until
- * it can. Rare, and a few centimetres when it happens.
+ * it can. Rare, and a few centimetres when it happens. Feet far apart sideways
+ * are not helped by lowering, so the drop is limited and a leg still far too
+ * long is refused.
  */
 function reachFeet(figure: FigureClip) {
   const keys = figure.tracks.pelvisHeight
-  for (let pass = 0; pass < 20; pass++) {
+  const total = keys.map(() => 0)
+  for (let pass = 0; pass <= 20; pass++) {
     const drop = keys.map(() => 0)
+    let worst = { stretch: 0, t: 0 }
     for (let t = figure.start; t <= figure.end; t += 1 / 120) {
       const f = solveFigure(figure, t)
-      const over = Math.max(f.legL.stretch, f.legR.stretch) - 1.02
+      const stretch = Math.max(f.legL.stretch, f.legR.stretch)
+      if (stretch > worst.stretch) worst = { stretch, t }
+      const over = stretch - 1.02
       if (over <= 0) continue
       let i = 0
       while (i < keys.length - 2 && keys[i + 1][0] <= t) i++
-      for (const k of [i, i + 1]) drop[k] = Math.max(drop[k], over * (BODY.thigh + BODY.shin))
+      for (const k of [i, i + 1]) drop[k] = Math.max(drop[k], Math.min(over * (BODY.thigh + BODY.shin), MAX_DROP - total[k], keys[k][1] - MIN_PELVIS))
     }
-    if (drop.every((d) => !d)) return
-    keys.forEach((k, i) => (k[1] -= drop[i]))
+    if (pass === 20 || drop.every((d) => d <= 0)) {
+      if (worst.stretch <= MAX_STRETCH) return
+      throw new Error(`A foot is out of the leg's reach ${worst.t.toFixed(2)} s from contact. Check the plants and ankle marks there.`)
+    }
+    keys.forEach((k, i) => {
+      k[1] -= drop[i]
+      total[i] += drop[i]
+    })
   }
 }

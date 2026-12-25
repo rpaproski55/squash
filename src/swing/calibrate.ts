@@ -12,6 +12,12 @@ import type { Angle, CourtMark } from './types'
 /** The camera gate: median error, scaled to a frame 1920 px wide. */
 export const COURT_GATE_PX = 8
 export const MIN_COURT_POINTS = 6
+/** Points on the front wall alone fit a camera that is metres out, so some must be this far back, metres. */
+export const DEEP_Y = 4
+export const MIN_DEEP_POINTS = 2
+
+/** A missing or non-numeric error fails too (JSON turns NaN into null, and null <= 8). */
+export const passesCameraGate = (errorPx: unknown) => typeof errorPx === 'number' && errorPx <= COURT_GATE_PX
 
 const START: Record<Angle, { pos: Vec3; yaw: number }> = {
   behind: { pos: [3.2, 12, 1.6], yaw: 0 },
@@ -44,6 +50,11 @@ export function calibrate(court: CourtMark[], angle: Angle, w: number, h: number
   const unknown = court.filter((c) => !COURT_POINTS[c.point]).map((c) => c.point)
   if (unknown.length) throw new Error(`Unknown court points: ${unknown.join(', ')}`)
   if (court.length < MIN_COURT_POINTS) throw new Error(`Mark at least ${MIN_COURT_POINTS} court points (got ${court.length}).`)
+  const names = court.map((c) => c.point)
+  if (new Set(names).size < names.length) throw new Error('A court point is marked twice.')
+  if (names.filter((n) => COURT_POINTS[n][1] >= DEEP_Y).length < MIN_DEEP_POINTS) {
+    throw new Error(`Mark at least ${MIN_DEEP_POINTS} court points back from the front wall (short line, service boxes or back wall).`)
+  }
   const unit = (4 * w) / 1920
   const bounded = (p: number[]) => [p[0], p[1], clamp(p[2], 0, 5), p[3], p[4], p[5], clamp(p[6], 25, 110)]
   const residuals = (p: number[]) => {

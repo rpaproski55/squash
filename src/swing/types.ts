@@ -54,7 +54,12 @@ export interface Marks {
 
 export const PARTS = ['head', 'torso', 'legs', 'offArm', 'hitArm', 'racquet'] as const
 export type Part = (typeof PARTS)[number]
-export interface SureKey { t: number; sure: Record<Part, boolean> }
+export interface SureKey {
+  t: number
+  sure: Record<Part, boolean>
+  /** Whether each foot stays on one spot here. A moving foot's depth is not measured. Absent on older swings. */
+  planted?: { L: boolean; R: boolean }
+}
 
 export interface Swing {
   clip: string
@@ -69,7 +74,8 @@ export interface Swing {
   contactTime: number
   events: Record<KeyPosition, { frame: number; t: number; sure: boolean }>
   sure: SureKey[]
-  quality: { courtErrorPx: number; passDiffCm: number; fitErrorCm: number }
+  quality: { courtErrorPx: number; /** Null: the passes gave nothing to compare. */
+    passDiffCm: number | null; fitErrorCm: number }
   frameTimes: number[]
   duration: number
   model: string

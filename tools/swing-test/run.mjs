@@ -30,9 +30,9 @@ const at = (...p) => join(DATA, a, ...p)
 
 async function camera() {
   const info = read(at('info.json'))
-  await withModules(['/src/swing/calibrate.ts'], ({ calibrate, COURT_GATE_PX }) => {
+  await withModules(['/src/swing/calibrate.ts'], ({ calibrate, passesCameraGate, COURT_GATE_PX }) => {
     const first = calibrate(read(at('court.json')), info.angle, info.width, info.height)
-    console.log(`Court error ${first.errorPx.toFixed(1)} px (gate ${COURT_GATE_PX}).`, first.errorPx <= COURT_GATE_PX ? 'Pass.' : 'FAIL: re-mark once.')
+    console.log(`Court error ${first.errorPx.toFixed(1)} px (gate ${COURT_GATE_PX}).`, passesCameraGate(first.errorPx) ? 'Pass.' : 'FAIL: re-mark once.')
     console.log('Camera', JSON.stringify({ pos: first.camera.pos.map((v) => +v.toFixed(2)), fov: +first.camera.fov.toFixed(1) }))
     // a moved phone: the same points marked on the last frame of the window
     if (existsSync(at('court-end.json'))) {
@@ -70,12 +70,12 @@ async function fit() {
     crops: read(at('crops.json')),
     passes: [read(at('pass1.json')), read(at('pass2.json'))],
   }
-  await withModules(['/src/swing/fit.ts', '/src/swing/calibrate.ts'], ({ fitSwing }, { COURT_GATE_PX }) => {
+  await withModules(['/src/swing/fit.ts', '/src/swing/calibrate.ts'], ({ fitSwing }, { passesCameraGate }) => {
     const swing = fitSwing(info, marks, height / 100)
     write(at(`draft-${round}.json`), swing)
     const q = swing.quality
-    console.log(`Court ${q.courtErrorPx.toFixed(1)} px, passes differ by ${q.passDiffCm.toFixed(1)} cm, fit ${q.fitErrorCm.toFixed(1)} cm.`)
-    if (q.courtErrorPx > COURT_GATE_PX) console.log('The camera gate FAILS: this swing cannot be frozen.')
+    console.log(`Court ${q.courtErrorPx.toFixed(1)} px, passes differ by ${q.passDiffCm === null ? 'not measured' : `${q.passDiffCm.toFixed(1)} cm`}, fit ${q.fitErrorCm.toFixed(1)} cm.`)
+    if (!passesCameraGate(q.courtErrorPx)) console.log('The camera gate FAILS: this swing cannot be frozen.')
     if (q.passDiffCm > 8) console.log('Marking is too loose to trust. The clip is still judged.')
   })
 }
@@ -87,8 +87,8 @@ async function freeze() {
   const info = read(at('info.json'))
   if (typeof info.offset !== 'number') fail('Run frames.mjs match first: there is no time offset.')
   const swing = read(at(`draft-${round}.json`))
-  await withModules(['/src/swing/calibrate.ts'], ({ COURT_GATE_PX }) => {
-    if (swing.quality.courtErrorPx > COURT_GATE_PX) fail('The camera gate fails.')
+  await withModules(['/src/swing/calibrate.ts'], ({ passesCameraGate }) => {
+    if (!passesCameraGate(swing.quality.courtErrorPx)) fail('The camera gate fails.')
     const frozen = { ...swing, model: b, frozenAt: new Date().toISOString(), offset: info.offset, aspect: info.width / info.height }
     const hash = createHash('sha256').update(JSON.stringify(frozen)).digest('hex')
     write(out, { ...frozen, hash })
@@ -105,8 +105,10 @@ async function score() {
   await withModules(['/src/swing/bar.ts'], ({ report, afterFixes, recordMarkdown }) => {
     const r = report(swings, judgements, unusable)
     const file = process.env.SWING_RECORD ?? join(ROOT, 'handoffs', 'swing-review', 'swing-test.md')
-    const head = readFileSync(file, 'utf8').split('<!-- results -->')[0]
-    writeFileSync(file, `${head}<!-- results -->\n\n${recordMarkdown(r, afterFixes(swings, judgements))}`)
+    // only what is between the two markers is rewritten: notes after the second one stay
+    const [head, rest = ''] = readFileSync(file, 'utf8').split('<!-- results -->')
+    const tail = rest.split('<!-- /results -->')[1] ?? ''
+    writeFileSync(file, `${head}<!-- results -->\n\n${recordMarkdown(r, afterFixes(swings, judgements)).trimEnd()}\n\n<!-- /results -->${tail || '\n'}`)
     console.log(`${r.result}: written to ${file}`)
   })
 }

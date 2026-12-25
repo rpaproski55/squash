@@ -25,6 +25,8 @@ ready, backswing and recovery 8 to 26 frames out on the first real clip.
 
 `{ "ready": { "frame": 90, "seen": "seen" }, … }`
 
+The owner's page shows the same definitions (`src/swing/positions.ts`); change both together.
+
 | Position | The frame where |
 |---|---|
 | ready | walking back from contact, the first pause before the move to **this** ball |
@@ -56,7 +58,7 @@ which the page does not claim as sure.
 
 `[{ "foot": "L", "from": 96, "to": 150 }]`: that foot stays on one spot between
 those two frames. While a foot is moving, add one-frame plants on every other
-marked frame, or it slides between stances. Each plant must include at least one marked frame with that
+marked frame, or it slides between stances. A one-frame plant is a foot in the air: its depth is not measured, so the legs are drawn unsure there. Each plant must include at least one marked frame with that
 ankle or toe visible, and plants of one foot must not overlap.
 
 ## Crops (`crops.json`)

@@ -44,6 +44,8 @@ function probe(clip, id, angle) {
   if (!existsSync(clip)) fail(`No such file: ${clip}`)
   if (!['c1', 'c2', 'c3'].includes(id) || !['behind', 'behind-right', 'side'].includes(angle)) fail('Usage: probe <clip> <c1|c2|c3> <behind|behind-right|side>')
   mkdirSync(dirOf(id), { recursive: true })
+  // old frames and crops would be read as this clip's
+  if (readdirSync(dirOf(id)).some((f) => /^clip\./.test(f))) fail(`${dirOf(id)} already holds a clip. Move that folder aside first.`)
   const copy = join(dirOf(id), `clip${extname(clip).toLowerCase() || '.mp4'}`)
   copyFileSync(clip, copy)
   const out = JSON.parse(run('ffprobe', [

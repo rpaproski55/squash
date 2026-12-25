@@ -4,10 +4,10 @@
  * a known camera and encoded with ffmpeg, goes through every step, with marks
  * projected from the known pose. No real footage.
  *
- *   node tools/swing-test/e2e.mjs [outDir]     (default: a temporary folder)
+ *   node tools/swing-test/e2e.mjs [outDir]     (default: a temporary folder; must be unused)
  */
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer as createHttp } from 'node:http'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
@@ -31,6 +31,7 @@ const check = (ok, what) => {
   console.log(`ok  ${what}`)
 }
 
+if (existsSync(data)) throw new Error(`${out} was used before. Give a new folder.`)
 mkdirSync(data, { recursive: true })
 writeFileSync(env.SWING_RECORD, '# e2e\n\n<!-- results -->\n')
 execFileSync('npx', ['vite', 'build', '-c', 'tools/swing-test/vite.config.ts'], { cwd: root, stdio: 'ignore' })

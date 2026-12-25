@@ -60,7 +60,9 @@ Design, Planning, Build, Review. Mapped from `docs/PRODUCT_BRIEF.md`:
   out. The owner loosened the gate (design.md "Round 2 gate") and position
   picking now uses every frame. Round 2 (2026-12-25): one clip passed, one missed by
   a frame; the owner accepted the test as it stands, no third clip. The app
-  design is next, in its own thread. Code review (`/review swing-review`) is still to do.
+  design is next, in its own thread. Test code reviewed
+  2026-12-25 (`review.md`): approve with fixes. The fixes are in (`build-notes.md`);
+  a moving foot's depth is still not measured (F4).
   In-app design follows that acceptance. Rally recreation is deferred to a possible later feature
   (outline kept at the bottom of the spec).
 

@@ -1,6 +1,7 @@
 /** The steps for one clip, in order. Each one unlocks the next. */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { placeSwing } from '../../../src/swing/fit'
+import { POSITION_NAMES } from '../../../src/swing/positions'
 import { unsureAt } from '../../../src/swing/sure'
 import { KEY_POSITIONS, PARTS, type Judgement, type KeyPosition, type MineAnswer, type Part, type PickAnswer, type SwingDoc } from '../../../src/swing/types'
 import { fingerprint } from './fingerprint'
@@ -8,13 +9,6 @@ import { Stage } from './Stage'
 import { cameraFor, stockPose, VIEWS, type View } from './swingView'
 import { useFrameVideo, type Timeline } from './video'
 
-export const POSITION_NAMES: Record<KeyPosition, [name: string, definition: string]> = {
-  ready: ['Ready', 'The last still moment before your first move toward the ball.'],
-  backswing: ['Backswing', 'The last moment before the racquet pushes forward into the ball. A loop that runs straight into the hit counts as the swing.'],
-  contact: ['Contact', 'The ball is on the strings, or the nearest frame to it.'],
-  follow: ['Follow-through', 'The racquet stops moving away after the hit.'],
-  recovery: ['Recovery', 'Your front foot first leaves the floor to go back.'],
-}
 const PART_NAMES: Record<Part, string> = { head: 'Head', torso: 'Body', legs: 'Legs', offArm: 'Other arm', hitArm: 'Racquet arm', racquet: 'Racquet' }
 const SPEEDS: [number, string][] = [[1, '1×'], [0.5, '½×'], [0.25, '¼×']]
 

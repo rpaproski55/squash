@@ -70,7 +70,7 @@ function clipReport(s: Swing, j: Judgement | undefined): ClipReport {
     solid,
     pick: j?.pick,
     quality: s.quality,
-    looseMarking: s.quality.passDiffCm > LOOSE_MARKING_CM,
+    looseMarking: (s.quality.passDiffCm ?? 0) > LOOSE_MARKING_CM,
     complete: complete(j, true),
   }
 }
@@ -122,7 +122,7 @@ export function recordMarkdown(r: SwingReport, fixes: FixLine[] = []): string {
     const frames = KEY_POSITIONS.map((k) => c.errorsFrames[k] ?? '–').join(' / ')
     const ms = KEY_POSITIONS.map((k) => c.errorsMs[k] ?? '–').join(' / ')
     const q = c.quality
-    const quality = q ? `${q.courtErrorPx.toFixed(1)} px, ${q.passDiffCm.toFixed(1)} cm, ${q.fitErrorCm.toFixed(1)} cm${c.looseMarking ? ' (marking too loose to trust)' : ''}` : '–'
+    const quality = q ? `${q.courtErrorPx.toFixed(1)} px, ${q.passDiffCm === null ? 'not measured' : `${q.passDiffCm.toFixed(1)} cm`}, ${q.fitErrorCm.toFixed(1)} cm${c.looseMarking ? ' (marking too loose to trust)' : ''}` : '–'
     const pick = c.pick === 'own' ? 'picked own' : c.pick === 'stock' ? 'picked stock' : c.pick === 'unsure' ? "can't tell" : '–'
     return `| ${c.clip} | ${NAMES[c.angle]} | ${c.answer ?? '–'} | ${frames} | ${ms} | ${c.positionsInTime} of 5 | ${c.sureWrong.join(', ') || 'none'} | ${c.solid} of 30 | ${pick} | ${quality} |`
   })

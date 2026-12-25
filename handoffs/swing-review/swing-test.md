@@ -49,6 +49,8 @@ Quality is court error, gap between the two marking passes, and fit error.
 
 After fixes: no fix round yet.
 
+<!-- /results -->
+
 ## Outcome (owner, 2026-12-25)
 
 **Accepted by the owner** at one pass and one miss on two clips. No third clip

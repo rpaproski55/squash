@@ -36,8 +36,9 @@ See `.claude/skills/replay-swing/SKILL.md`.
 
 ## After the round
 
-Delete `.video-test/swing/` and tell the owner which uploaded clips they can
-remove from the project.
+Delete `.video-test/swing/`. Ask the owner whether to delete the clip copies
+published beside the private page (`clips/*.mp4`) and the page's database, and
+tell them which uploaded clips they can remove from the project.
 
 ## Checking the tool itself
 

@@ -1,4 +1,4 @@
-/** The private swing test page. It never uploads a video: the file stays on the device. */
+/** The private swing test page. A video the owner chooses stays on the device; Claude may publish a copy beside the page. */
 import { useEffect, useState } from 'react'
 import type { Angle, ClipId, Judgement, SwingDoc } from '../../../src/swing/types'
 import { openDb, save, watch, type Db } from './db'

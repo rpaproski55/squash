@@ -85,3 +85,22 @@ Camera gate passed (3.5 px). Passes differ by 0.9 cm, fit error 4.9 cm.
 - **Pass 2 is weaker than designed.** The same model marked it straight after
   pass 1, so the 0.9 cm agreement understates the real marking noise.
 - **Most parts draw faded,** so pass-bar part (c) is a weak test on this clip.
+
+## Review fixes (2026-12-25, builder, claude-sonnet-5-6)
+
+All ten findings in `review.md` were worked. Old frozen swings are unchanged.
+
+- F1: the pelvis drop is limited (0.3 m, never below 0.4 m). A leg still more
+  than 1.15 times its length is now an error.
+- F2: camera marks must be distinct and include two points at least 4 m back
+  from the front wall. This is a rule of thumb, not an uncertainty estimate.
+- F3: `src/swing/validate.ts` checks marks before fitting; a gate value that is
+  not a number fails.
+- F4: **only partly solved.** A foot's depth while moving is still not measured.
+  Legs are now drawn unsure there and `sure[].planted` says which feet stand,
+  so the app build can leave foot metrics out. Solving lift stays open.
+- F5: `passDiffCm` is null for an empty or copied second pass, and nothing is
+  drawn sure. What replaces two passes is still an app design question.
+- F6 to F10: one set of definitions (`src/swing/positions.ts`), an end marker
+  keeps notes after the results, the clean-up lists the hosted copies, `probe`
+  and the end-to-end check refuse a used folder.
