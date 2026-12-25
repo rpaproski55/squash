@@ -23,6 +23,11 @@ Design, Planning, Build, Review. Mapped from `docs/PRODUCT_BRIEF.md`:
   follows.
 
 ## Features in progress
+- **swing-review, in the app**: design drafted 2026-12-25
+  (`handoffs/swing-review/design-app.md`), after the owner accepted the swing
+  test at one pass and one miss. The owner chose to run the whole app as a
+  private page inside Claude first. **Waits on the owner:** approve the design. The build needs PR 3 merged and starts with two
+  checks (phone speed, then the automatic bar) before any screens.
 - **video-coaching**: spec approved 2026-12-04, then amended the same day:
   match logging, the level-change suggestion and the Levels tab are hidden
   and the home screen goes video-first (brief section 12).
