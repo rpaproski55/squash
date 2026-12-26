@@ -178,7 +178,7 @@ hitting arm and racquet missed by 0.3 cm. The rule is unchanged.
 
 ## Checks
 
-- `npm test`: 25 files, 250 tests passed. `npx tsc -b`, `npm run build`: pass.
+- `npm test`: 25 files, 251 tests passed. `npx tsc -b`, `npm run build`: pass.
 - `node tools/swing-test/e2e.mjs`: passes, so the old swing test still works.
 - `check.mjs` on the built page at 390 px, in both modes: no page errors. The
   timing mode made no requests to other sites. The review ran through to saved

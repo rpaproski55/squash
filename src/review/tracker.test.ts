@@ -65,6 +65,16 @@ describe('following the tapped player', () => {
     expect(track.frames.at(-1)!.frame).toBe(17)
   })
 
+  it('stops where the legs are hidden for three frames, and keeps none of them', async () => {
+    const s = scene(40, [{ at: walk }])
+    let looks = 0
+    const hidden: Detect = (picture) => s.detect(picture).map((f) => ({ ...f, visibility: f.visibility.map((v, i) => (looks > 10 && i >= 25 ? 0.1 : v)) }))
+    // the tap first, then on from it: look 11 is frame 20
+    const track = await follow(s.src, (p) => (looks++, hidden(p)), 10, walk(10), () => {}, new AbortController().signal)
+    expect(track.endedEarly).toEqual({ side: 'before', frame: 9, why: 'lost' })
+    expect(track.frames.at(-1)!.frame).toBe(19)
+  })
+
   it('carries on past someone smaller, who is further away', async () => {
     const track = await run(scene(40, [{ at: walk }, { at: (f) => [1000 - 8 * f, 470], torso: 70 }]), 10, walk(10))
     expect(track.endedEarly).toBeUndefined()
