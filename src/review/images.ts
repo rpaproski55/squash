@@ -134,8 +134,10 @@ export function cropFor(track: Track, frame: number): Crop {
   const reach = 0.45 * track.bodyPx
   const joints = Object.values(LM).map((n) => f.px[n])
   const hand = f.px[LM.wristR]
+  // legs the tracker could not see are often placed too high, so leave room for them
+  const floor = f.visibility[LM.ankleL] < 0.5 || f.visibility[LM.ankleR] < 0.5 ? [(f.px[LM.hipL][1] + f.px[LM.hipR][1]) / 2 + 0.6 * track.bodyPx] : []
   const xs = [...joints.map((p) => p[0]), hand[0] - reach, hand[0] + reach]
-  const ys = [...joints.map((p) => p[1]), hand[1] - reach, hand[1] + reach]
+  const ys = [...joints.map((p) => p[1]), ...floor, hand[1] - reach, hand[1] + reach]
   const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
   const size = Math.max(1.3 * track.bodyPx, 1.06 * Math.max(x1 - x0, y1 - y0))
   return { frame, x: Math.round((x0 + x1 - size) / 2), y: Math.round((y0 + y1 - size) / 2), size: Math.round(size) }

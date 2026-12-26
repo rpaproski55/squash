@@ -83,16 +83,33 @@ describe('combining the two readings', () => {
   })
 })
 
-describe('feet that stand', () => {
-  it('makes one plant of a still ankle, and one-frame plants while it moves', () => {
-    const t = trackOf(Array(30).fill([0.3, 0]))
-    for (const f of t.frames) if (f.frame > 12) f.px[LM.ankleL] = [f.px[LM.ankleL][0] + 20 * (f.frame - 12), f.px[LM.ankleL][1]]
-    const plants = plantsFrom(t, [2, 10, 16, 22], 30).filter((p) => p.foot === 'L')
-    expect(plants).toEqual([{ foot: 'L', from: 0, to: 12 }, { foot: 'L', from: 16, to: 16 }, { foot: 'L', from: 22, to: 22 }])
+describe('a tracker that is guessing', () => {
+  it('gives way where Claude saw the joint elsewhere', () => {
+    const t = structuredClone(track)
+    const f = t.frames.find((x) => x.frame === contact)!
+    f.px[LM.ankleL] = [f.px[LM.ankleL][0] + 200, f.px[LM.ankleL][1]]
+    f.visibility[LM.ankleL] = 0.2
+    const { marks } = combine({ ...input, track: t })
+    expect(at(marks.passes[0], 'ankleL').seen).toBe('hidden')
+    expect(at(marks.passes[1], 'ankleL').seen).toBe('blurred')
   })
-  it('three still frames are not a stance', () => {
+})
+
+describe('feet that stand', () => {
+  const still = () => trackOf(Array(30).fill([0.3, 0]))
+  it('makes one plant of a still ankle, and none while it moves', () => {
+    const t = still()
+    for (const f of t.frames) if (f.frame > 12) f.px[LM.ankleL] = [f.px[LM.ankleL][0] + 60 * (f.frame - 12), f.px[LM.ankleL][1]]
+    expect(plantsFrom(t, [2, 10, 16, 22], 10, 30).filter((p) => p.foot === 'L')).toEqual([{ foot: 'L', from: 0, to: 12 }])
+  })
+  it('sees past two frames where the tracker slips off the ankle', () => {
+    const t = still()
+    for (const n of [14, 15]) t.frames[n].px[LM.ankleL] = [900, 300]
+    expect(plantsFrom(t, [10], 10, 30).filter((p) => p.foot === 'L')).toEqual([{ foot: 'L', from: 0, to: 29 }])
+  })
+  it('three still frames are not a stance, but contact always gets a spot', () => {
     const t = trackOf(Array(12).fill([0.3, 0]))
-    for (const f of t.frames) f.px[LM.ankleR] = [500 + 30 * Math.floor(f.frame / 4), 700]
-    expect(plantsFrom(t, [5], 30).filter((p) => p.foot === 'R')).toEqual([{ foot: 'R', from: 5, to: 5 }])
+    for (const f of t.frames) f.px[LM.ankleR] = [500 + 60 * Math.floor(f.frame / 3), 700]
+    expect(plantsFrom(t, [2, 5, 9], 5, 30).filter((p) => p.foot === 'R')).toEqual([{ foot: 'R', from: 5, to: 5 }])
   })
 })

@@ -36,12 +36,16 @@ export const TRACK = {
   lostFrames: 4,
   /** Another torso this near ends the track, body heights, unless it is someone further away. */
   crowd: 0.35,
-  /** A torso smaller than this share of the player's is behind them: it cannot hide them. */
+  /** A torso smaller than this share of the player's usual one is behind them: it cannot hide them.
+   *  Their usual one, because bending over shortens it for a moment. */
   behind: 0.9,
   /** Two poses this near are the same person found twice, body heights. */
   twin: 0.08,
   colour: 18,
   colourFrames: 3,
+  /** Legs seen worse than this, for this many frames running, are being made up: the player is behind someone. */
+  legs: 0.35,
+  legsFrames: 3,
 } as const
 
 export class NotFoundError extends Error {
@@ -81,6 +85,8 @@ function colourGap(a: (Lab | null)[], b: (Lab | null)[]): number {
   return gaps.length ? gaps.reduce((s, g) => s + g, 0) / gaps.length : 0
 }
 
+const legsSeen = ({ visibility: v }: Person) => (v[LM.kneeL] + v[LM.kneeR] + v[LM.ankleL] + v[LM.ankleR]) / 4
+
 const square = (c: Vec2, half: number): Square => ({ x: c[0] - half, y: c[1] - half, size: 2 * half })
 
 export async function follow(
@@ -110,7 +116,7 @@ export async function follow(
   const crowded = (found: Person[], me: Person, body: number) =>
     found.some((p) => {
       const gap = dist(p.torso, me.torso)
-      return p !== me && gap < TRACK.crowd * body && gap > TRACK.twin * body && p.torsoPx > TRACK.behind * me.torsoPx
+      return p !== me && gap < TRACK.crowd * body && gap > TRACK.twin * body && p.torsoPx > (TRACK.behind * body) / TRACK.bodyPerTorso
     })
 
   let endedEarly: Track['endedEarly']
@@ -121,6 +127,7 @@ export async function follow(
     let body = startBody
     let lost = 0
     let odd = 0
+    let blind = 0
     const end = (frame: number, why: 'crossed' | 'lost') => {
       // the swing's own start matters more to the player than its tail
       if (!endedEarly || step === -1) endedEarly = { side: step === 1 ? 'after' : 'before', frame, why }
@@ -141,6 +148,11 @@ export async function follow(
       if (odd >= TRACK.colourFrames) {
         out.splice(-odd)
         return end(frame - step * (odd - 1), 'crossed')
+      }
+      blind = legsSeen(me) < TRACK.legs ? blind + 1 : 0
+      if (blind >= TRACK.legsFrames) {
+        out.splice(-blind)
+        return end(frame - step * (blind - 1), 'lost')
       }
       // after a lost spell `at` is only a guess, so the speed is left alone
       const seen: Vec2 = lost ? velocity : [me.torso[0] - at[0], me.torso[1] - at[1]]

@@ -3,8 +3,10 @@
  * Opens the built check page in Chromium, as a phone would, and runs it on one clip.
  *
  *   node tools/swing-review/check.mjs <clip> <contactSeconds> <x> <y> [screenshot.png]     x and y in video pixels
+ *
+ * With ANSWERS=<a dry.mjs run folder> it goes through the review instead, giving the replies kept there.
  */
-import { createReadStream, existsSync, statSync } from 'node:fs'
+import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { createRequire } from 'node:module'
 import { extname, join } from 'node:path'
@@ -29,11 +31,21 @@ const outside = []
 const errors = []
 page.on('request', (r) => !r.url().startsWith(url) && !/^(blob|data):/.test(r.url()) && outside.push(r.url()))
 page.on('pageerror', (e) => errors.push(e.message))
+const answers = process.env.ANSWERS
+const reply = (kind) => JSON.parse(readFileSync(join(answers, kind, 'reply.json'), 'utf8'))
+await page.exposeFunction('answer', (prompt) => {
+  if (!prompt.includes('marking a squash')) return reply(prompt.includes('reading a squash court') ? 'court' : prompt.includes('timing one squash') ? 'moments' : 'coach')
+  // the frames can differ a little from the kept run: this checks the page, not the marks
+  const { frames } = reply('joints-1')
+  const asked = prompt.match(/they are frames ([\d, ]+)\./)[1].split(',').map(Number)
+  const nearest = (n) => frames.reduce((a, b) => (Math.abs(b.frame - n) < Math.abs(a.frame - n) ? b : a))
+  return { frames: asked.map((frame) => ({ ...nearest(frame), frame })) }
+})
 await page.addInitScript(() => {
   window.saved = {}
   const uses = {
-    db: { doc: (path) => ({ set: async (v) => { window.saved[path] = v } }) },
-    sample: { limits: async () => ({ maxPromptBytes: 262144, images: { maxCount: 5, maxInputBytes: 2e7, mediaTypes: ['image/jpeg'] } }) },
+    db: { doc: (path) => ({ set: async (v) => { window.saved[path] = v }, get: async () => ({ exists: false }) }) },
+    sample: { json: (prompt) => window.answer(prompt), limits: async () => ({ maxPromptBytes: 262144, images: { maxCount: 20, maxInputBytes: 2e7, mediaTypes: ['image/jpeg'] } }) },
   }
   window.claude = { use: async (name) => uses[name] ?? null }
 })
@@ -45,6 +57,45 @@ await page.waitForTimeout(500)
 const [box, size] = await page.locator('video').evaluate((v) => [v.getBoundingClientRect().toJSON(), [v.videoWidth, v.videoHeight]])
 await page.locator('#stage').click({ position: { x: (x / size[0]) * box.width, y: (y / size[1]) * box.height } })
 if (shot) await page.screenshot({ path: shot })
+if (answers) {
+  // the lighter tracker is close enough here, and twice as fast
+  await page.route('**/pose_landmarker_heavy.wasm', (r) => r.continue({ url: r.request().url().replace('heavy', 'full') }))
+  const press = (name) => page.getByRole('button', { name, exact: true }).click()
+  await page.locator('#height').fill('180')
+  await page.locator('#review').click()
+  await page.locator('#bar button').first().waitFor()
+  for (const n of [0, 1, 2]) {
+    await page.locator('#bar input[type=range]').evaluate((el, v) => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, v)
+      el.dispatchEvent(new Event('input', { bubbles: true }))
+    }, String(34 + 4 * n))
+    await page.waitForTimeout(700)
+    await page.locator('#bar button', { hasText: /^Set / }).nth(n).click()
+  }
+  await press('Lock in my three')
+  const next = page.getByRole('button', { name: 'Yes', exact: true }).or(page.getByRole('button', { name: 'Try again' })).or(page.locator('#bar strong', { hasText: 'Saved.' }))
+  await next.first().waitFor({ timeout: 900_000 })
+  await page.locator('#bar button', { hasText: /contact/i }).first().click().catch(() => {})
+  await page.waitForTimeout(1000)
+  if (shot) await page.locator('#bar').screenshot({ path: shot })
+  if (await page.getByRole('button', { name: 'Yes', exact: true }).count()) {
+    await press('Yes')
+    for (let n = 0; n < 3; n++) {
+      await page.locator('.card .row').first().locator('button').nth(n).click()
+      await press('Nothing wrong')
+    }
+    await press('Finish')
+  }
+  await page.waitForTimeout(500)
+  if (shot) await page.locator('#bar').screenshot({ path: shot.replace('.png', '-done.png') })
+  const saved = await page.evaluate(() => window.saved)
+  for (const [path, doc] of Object.entries(saved)) console.log(path, Object.keys(doc).join(' '), `${JSON.stringify(doc).length} bytes`, doc.failed ?? '')
+  console.log(await page.locator('#bar').innerText())
+  console.log(`Page errors: ${errors.join('; ') || 'none'}`)
+  await browser.close()
+  http.close()
+  process.exit()
+}
 await page.locator('#start').click()
 await page.waitForFunction(() => Object.values(window.saved).some((d) => d.state !== 'running'), null, { timeout: 900_000, polling: 1000 })
 const [doc] = await page.evaluate(() => Object.values(window.saved))

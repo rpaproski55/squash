@@ -140,7 +140,8 @@ export function createReview(input: ReviewInput) {
     const { marks, armAgrees } = combine({ id, court, events, track, claude, crops, fps, heightCm })
     let noReplay: ReviewResult['noReplay'] = camera ? undefined : 'court'
     const swing = camera
-      ? await once('swing', () => fit({ info: clipInfo(id, src, fps), marks, height: heightCm / 100 })).catch(() => {
+      ? await once('swing', () => fit({ info: clipInfo(id, src, fps), marks, height: heightCm / 100 })).catch((e: unknown) => {
+          console.warn('No replay:', e)
           noReplay = 'fit'
           return null
         })

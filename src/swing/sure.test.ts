@@ -14,6 +14,12 @@ describe('sure parts', () => {
   it('is unsure when a joint is blurred', () => expect(unsureParts(withOne('kneeR', { seen: false }))).toEqual(['legs']))
   it('is unsure when the fit is poor', () => expect(unsureParts(withOne('handR', { fitCm: 9 }))).toEqual(['hitArm', 'racquet']))
 
+  it('does not ask for a second look at what only one pass can see', () => {
+    expect(unsureParts(withOne('racquetHead', { passCm: Infinity }))).toEqual(['racquet'])
+    expect(unsureParts(withOne('racquetHead', { passCm: Infinity, singleSource: true }))).toEqual([])
+    expect(unsureParts(withOne('racquetHead', { fitCm: 9, singleSource: true }))).toEqual(['racquet'])
+  })
+
   it('is unsure in the gap beside an unsure frame', () => {
     const all = partsSure(() => good)
     const keys: SureKey[] = [{ t: 0, sure: all }, { t: 0.1, sure: withOne('head', { seen: false }) }, { t: 0.2, sure: all }, { t: 0.3, sure: all }]

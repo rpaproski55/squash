@@ -28,6 +28,7 @@ const base = server.resolvedUrls.local[0]
 const browser = await chromium.launch()
 const page = await browser.newPage()
 page.on('pageerror', (e) => console.log('page error:', e.message))
+page.on('console', (m) => { if (m.type() === 'warning' && m.text().startsWith('No replay')) console.log(m.text()) })
 await page.route('**/dry.html', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><video muted playsinline></video>' }))
 
 const detections = join(dir, 'detect.json')
@@ -57,17 +58,17 @@ const out = await page.evaluate(async ({ id, at, x, y, height, maxImages, stored
   await new Promise((done, fail) => { video.onloadeddata = done; video.onerror = () => fail(new Error('the clip will not play')) })
   const { signal } = new AbortController()
   const src = await openFrames(video, at, signal)
-  const log = stored ?? []
-  let n = 0
-  let detect = () => log[n++]
-  if (!stored) {
-    const loaded = await loadDetector('/.pose-model')
-    detect = (picture) => {
-      const found = loaded.detect(picture)
-      log.push(found)
-      return found
-    }
+  // kept by the picture asked for, so a changed tracking rule only looks at what is new
+  const log = stored ?? {}
+  let key = ''
+  const { grab } = src
+  src.grab = (frame, sq, out) => {
+    key = [frame, sq.x, sq.y, sq.size].map(Math.round).join()
+    return grab(frame, sq, out)
   }
+  let loaded = null
+  const detect = (picture) => (log[key] ??= loaded.detect(picture))
+  loaded = await loadDetector('/.pose-model')
   const b64 = async (blob) => {
     let s = ''
     for (const b of new Uint8Array(await blob.arrayBuffer())) s += String.fromCharCode(b)

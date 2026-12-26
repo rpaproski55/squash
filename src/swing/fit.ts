@@ -25,6 +25,8 @@ const MAX_STEPS = 12
 const MARK_SIGMA = 0.06
 /** Limits on lowering the pelvis so a foot can reach (mannequin metres), and the leg stretch that is an error. */
 const MAX_DROP = 0.3
+const PULL = 0.1
+const MAX_PULLS = 60
 const MIN_PELVIS = 0.4
 const MAX_STRETCH = 1.15
 /** How far the middle of the strings can look from the hand, cm. Nearer only when the racquet points at the camera. */
@@ -116,7 +118,11 @@ export function averageMarks(marks: Marks): Map<number, Partial<Record<Joint, Av
   return out
 }
 
-export function fitSwing(info: ClipInfo, marks: Marks, playerHeight: number): Swing {
+/**
+ * `pullFeet`: nobody is there to correct a mark, so a foot the leg cannot reach
+ * is brought in until it can. It then sits off its mark, which fades the legs.
+ */
+export function fitSwing(info: ClipInfo, marks: Marks, playerHeight: number, { pullFeet = false } = {}): Swing {
   validate(info, marks, playerHeight)
   const { width: w, height: h, frameTimes } = info
   const { camera, errorPx } = calibrate(marks.court, info.angle, w, h)
@@ -277,7 +283,17 @@ export function fitSwing(info: ClipInfo, marks: Marks, playerHeight: number): Sw
     tracks,
   }
 
-  reachFeet(figure)
+  const heights = figure.tracks.pelvisHeight.map((k) => k[1])
+  for (let tries = 0; ; tries++) {
+    try {
+      reachFeet(figure)
+      break
+    } catch (e) {
+      if (!pullFeet || !(e instanceof OutOfReach) || tries >= MAX_PULLS) throw e
+      figure.tracks.pelvisHeight.forEach((k, i) => (k[1] = heights[i]))
+      pullIn(figure, e.t)
+    }
+  }
 
   // Step 7 and the quality numbers, all as seen from the clip's camera.
   const passDiffs: number[] = []
@@ -340,6 +356,25 @@ export function placeSwing(s: { figure: FigureClip; anchor: { x: number; y: numb
   return scalePose(placeFigure(solveFigure(s.figure, t), s.anchor), s.anchor, s.scale)
 }
 
+class OutOfReach extends Error {
+  constructor(readonly t: number) {
+    super(`A foot is out of the leg's reach ${t.toFixed(2)} s from contact. Check the plants and ankle marks there.`)
+  }
+}
+
+/** Moves the further foot's keys either side of t a little nearer to under the hips. */
+function pullIn(figure: FigureClip, t: number) {
+  const f = solveFigure(figure, t)
+  const left = f.legL.stretch > f.legR.stretch
+  const keys = left ? figure.tracks.footL : figure.tracks.footR
+  const { pelvis } = f
+  let i = 0
+  while (i < keys.length - 2 && keys[i + 1][0] <= t) i++
+  const away = (k: number) => Math.hypot(keys[k][1][0] - pelvis[0], keys[k][1][1] - pelvis[1])
+  const k = i + 1 < keys.length && away(i + 1) > away(i) ? i + 1 : i
+  keys[k][1] = [keys[k][1][0] + (pelvis[0] - keys[k][1][0]) * PULL, keys[k][1][1] + (pelvis[1] - keys[k][1][1]) * PULL]
+}
+
 /**
  * A foot can be mid-step between two marked frames, further out than the leg
  * can reach from the pelvis keyed there. Lower the pelvis on both sides until
@@ -365,7 +400,7 @@ function reachFeet(figure: FigureClip) {
     }
     if (pass === 20 || drop.every((d) => d <= 0)) {
       if (worst.stretch <= MAX_STRETCH) return
-      throw new Error(`A foot is out of the leg's reach ${worst.t.toFixed(2)} s from contact. Check the plants and ankle marks there.`)
+      throw new OutOfReach(worst.t)
     }
     keys.forEach((k, i) => {
       k[1] -= drop[i]

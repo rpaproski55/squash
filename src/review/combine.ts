@@ -5,6 +5,7 @@
 import type { Vec2 } from '../anim/types'
 import type { CourtMark, Crop, Events, FrameMarks, Joint, Mark, Marks, Plant } from '../swing/types'
 import { JOINTS } from '../swing/types'
+import { median } from './frames'
 import { atFps } from './moments'
 import { LM, type Track, type TrackedFrame } from './tracker'
 
@@ -12,9 +13,10 @@ const SEEN_AT = 0.5
 /** Swapping the tracker's sides must bring them this much nearer to Claude's. */
 const SWAP = 0.7
 export const APART_CM = 12
-/** An ankle slower than this stands still, body heights a frame at 30 fps. */
-const STILL = 0.012
-const STILL_FRAMES = 4
+/** A standing ankle stays this near one spot, body heights. The tracker may slip off it for a frame or two. */
+const STILL = 0.035
+const STILL_FRAMES = 5
+const SLIP_FRAMES = 2
 
 const FROM: Partial<Record<Joint, number>> = {
   shoulderL: LM.shoulderL, shoulderR: LM.shoulderR, hipL: LM.hipL, hipR: LM.hipR, kneeL: LM.kneeL, kneeR: LM.kneeR,
@@ -56,24 +58,31 @@ function unswap(tracker: Record<Joint, Mark>, claude: Record<Joint, Mark>, pairs
   if (kept > 0 && swapped <= SWAP * kept) for (const [l, r] of pairs) [tracker[l], tracker[r]] = [tracker[r], tracker[l]]
 }
 
-/** Feet that stand, from the tracker's ankles; every other marked frame of a foot gets a plant of its own. */
-export function plantsFrom(track: Track, planned: number[], fps: number): Plant[] {
+/**
+ * Feet that stand, from the tracker's ankles. A foot in the air gets nothing: a
+ * floor spot read off a lifted ankle lands far too deep and drags the whole body
+ * with it. Contact is the exception, where every foot needs its place.
+ */
+export function plantsFrom(track: Track, planned: number[], contact: number, fps: number): Plant[] {
   const out: Plant[] = []
-  const slow = ((STILL * 30) / fps) * track.bodyPx
+  const near = STILL * track.bodyPx
   const least = atFps(STILL_FRAMES, fps)
+  const slips = atFps(SLIP_FRAMES, fps)
+  const f = track.frames
   for (const foot of ['L', 'R'] as const) {
     const n = foot === 'L' ? LM.ankleL : LM.ankleR
-    const f = track.frames
-    let from = 0
-    for (let i = 1; i <= f.length; i++) {
-      const still = i < f.length && f[i].frame === f[i - 1].frame + 1 && dist(f[i].px[n], f[i - 1].px[n]) < slow
-      if (still) continue
-      const plant = { foot, from: f[from].frame, to: f[i - 1].frame }
+    for (let from = 0; from < f.length; ) {
+      const inside = [from]
+      const spot = (): Vec2 => [median(inside.map((i) => f[i].px[n][0])), median(inside.map((i) => f[i].px[n][1]))]
+      for (let i = from + 1; i < f.length && f[i].frame - f[inside[inside.length - 1]].frame <= slips + 1; i++) if (dist(f[i].px[n], spot()) <= near) inside.push(i)
+      const to = inside[inside.length - 1]
+      const plant = { foot, from: f[from].frame, to: f[to].frame }
       // a plant is read off marked frames, so it needs one
-      if (i - 1 - from >= least && planned.some((p) => p >= plant.from && p <= plant.to)) out.push(plant)
-      from = i
+      const stands = inside.length >= least && planned.some((p) => p >= plant.from && p <= plant.to)
+      if (stands) out.push(plant)
+      from = stands ? to + 1 : from + 1
     }
-    for (const p of planned) if (!out.some((q) => q.foot === foot && p >= q.from && p <= q.to)) out.push({ foot, from: p, to: p })
+    if (!out.some((q) => q.foot === foot && contact >= q.from && contact <= q.to)) out.push({ foot, from: contact, to: contact })
   }
   return out.sort((a, b) => a.from - b.from)
 }
@@ -114,6 +123,13 @@ export function combine({ id, court, events, track, claude, crops, fps, heightCm
     for (const j of JOINTS) {
       const [a, b] = [at(theirs.joints[j]), at(mine.joints[j])]
       if (!a || !b || dist(a, b) * cm <= APART_CM) continue
+      // where the tracker itself says it is guessing, Claude's sighting stands alone
+      if (theirs.joints[j].seen === 'blurred' && mine.joints[j].seen === 'seen') {
+        theirs.joints[j] = { seen: 'hidden' }
+        mine.joints[j].seen = 'blurred'
+        if (HIT_ARM.has(j) && c.frame === events.contact.frame) armAgrees = false
+        continue
+      }
       mine.joints[j].seen = 'blurred'
       if (HIT_ARM.has(j)) {
         // the tracker is sure of itself here even when it is wrong
@@ -124,7 +140,7 @@ export function combine({ id, court, events, track, claude, crops, fps, heightCm
   }
   const planned = claude.map((c) => c.frame)
   return {
-    marks: { clip: id, round: 'first', court, events, plants: plantsFrom(track, planned, fps), crops, passes: [first, second], singleSource: ['racquetHead'] },
+    marks: { clip: id, round: 'first', court, events, plants: plantsFrom(track, planned, events.contact.frame, fps), crops, passes: [first, second], singleSource: ['racquetHead'] },
     armAgrees,
   }
 }
