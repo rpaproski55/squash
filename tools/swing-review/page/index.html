@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Swing review check</title>
+    <meta name="claude:search" content="A plain test page that times body tracking on a phone. You pick a video of a squash shot, stop where the ball is hit, tap the player, and it lists how long each step took." />
+  </head>
+  <body>
+    <main>
+      <h1>Swing review check</h1>
+      <p>This times the body tracker on this phone. The video stays on the phone; only the timings are saved.</p>
+      <ol id="steps">
+        <li>Choose a clip with one of your shots in it.</li>
+        <li>Stop where you hit the ball, then tap yourself.</li>
+        <li>Press Start. Keep this page open and touch the screen now and then so it stays awake.</li>
+      </ol>
+      <label class="file" for="clip">Choose a clip<input id="clip" type="file" accept="video/*" /></label>
+      <section id="pick" hidden>
+        <div class="stage" id="stage"><video id="video" muted playsinline preload="auto"></video><span id="ring" hidden></span></div>
+        <input id="scrub" type="range" min="0" max="1" step="0.001" value="0" aria-label="Move through the clip" />
+        <div class="row">
+          <button id="back">Back a frame</button>
+          <button id="forward">Forward a frame</button>
+          <button id="start" class="primary" disabled>Start</button>
+        </div>
+      </section>
+      <p id="status" role="status"></p>
+      <table id="results" hidden><tbody></tbody></table>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

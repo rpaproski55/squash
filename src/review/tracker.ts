@@ -1,0 +1,231 @@
+/**
+ * Follows the tapped player from frame to frame, on the device. A short honest
+ * track beats a long wrong one: it ends as soon as it could be someone else.
+ */
+import type { PoseLandmarker } from '@mediapipe/tasks-vision'
+import type { Vec2 } from '../anim/types'
+import type { FrameSource, Lab, Picture, Square } from './frames'
+
+export interface TrackedFrame { frame: number; px: Vec2[]; visibility: number[] } // 33 landmarks, full-frame pixels
+export interface Track {
+  frames: TrackedFrame[]
+  bodyPx: number
+  endedEarly?: { side: 'before' | 'after'; frame: number; why: 'crossed' | 'lost' }
+}
+/** One person found in a crop: landmarks 0..1 of the crop. */
+export interface Found { at: Vec2[]; visibility: number[] }
+export type Detect = (picture: Picture) => Found[]
+
+/** Landmark numbers of the pose model. L and R are the player's own. */
+export const LM = {
+  nose: 0, earL: 7, earR: 8, shoulderL: 11, shoulderR: 12, elbowL: 13, elbowR: 14, wristL: 15, wristR: 16,
+  hipL: 23, hipR: 24, kneeL: 25, kneeR: 26, ankleL: 27, ankleR: 28, toeL: 31, toeR: 32,
+} as const
+
+export const TRACK = {
+  crop: 768,
+  /** First crop: half its side, as a share of the frame's height. */
+  firstHalf: 0.31,
+  /** Later crops: half their side, in body heights. */
+  half: 0.8,
+  /** The next torso must be this near the expected place, body heights. */
+  reach: 0.22,
+  bodyPerTorso: 3.4,
+  bodyKeep: 0.95,
+  velocityNew: 0.6,
+  lostFrames: 4,
+  /** Another torso this near ends the track, body heights. */
+  crowd: 0.35,
+  /** Two poses this near are the same person found twice, body heights. */
+  twin: 0.08,
+  colour: 18,
+  colourFrames: 3,
+} as const
+
+export class NotFoundError extends Error {
+  constructor() {
+    super("I couldn't find you there. Tap your shirt.")
+  }
+}
+
+const mid = (a: Vec2, b: Vec2): Vec2 => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
+const dist = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1])
+
+interface Person { px: Vec2[]; visibility: number[]; torso: Vec2; torsoPx: number }
+
+function people(found: Found[], sq: Square): Person[] {
+  return found.map(({ at, visibility }) => {
+    const px = at.map(([x, y]): Vec2 => [sq.x + x * sq.size, sq.y + y * sq.size])
+    const shoulders = mid(px[LM.shoulderL], px[LM.shoulderR])
+    const hips = mid(px[LM.hipL], px[LM.hipR])
+    return { px, visibility, torso: mid(shoulders, hips), torsoPx: dist(shoulders, hips) }
+  })
+}
+
+/** The shirt and the shorts. */
+function clothes(picture: Picture, p: Person): (Lab | null)[] {
+  const shoulders = mid(p.px[LM.shoulderL], p.px[LM.shoulderR])
+  const hips = mid(p.px[LM.hipL], p.px[LM.hipR])
+  const along = (k: number): Vec2 => [shoulders[0] + (hips[0] - shoulders[0]) * k, shoulders[1] + (hips[1] - shoulders[1]) * k]
+  const r = p.torsoPx * 0.12
+  return [picture.colour(along(0.4), r), picture.colour(along(1.15), r)]
+}
+
+function colourGap(a: (Lab | null)[], b: (Lab | null)[]): number {
+  const gaps = a.flatMap((c, i) => {
+    const d = b[i]
+    return c && d ? [Math.hypot(c[0] - d[0], c[1] - d[1], c[2] - d[2])] : []
+  })
+  return gaps.length ? gaps.reduce((s, g) => s + g, 0) / gaps.length : 0
+}
+
+const square = (c: Vec2, half: number): Square => ({ x: c[0] - half, y: c[1] - half, size: 2 * half })
+
+export async function follow(
+  src: FrameSource,
+  detect: Detect,
+  tapFrame: number,
+  tap: Vec2,
+  on: (done: number, of: number) => void,
+  signal: AbortSignal,
+): Promise<Track> {
+  const total = src.frameTimes.length
+  let done = 0
+  const look = async (frame: number, sq: Square) => {
+    if (signal.aborted) throw new DOMException('Stopped', 'AbortError')
+    const picture = await src.grab(frame, sq, TRACK.crop)
+    const found = people(detect(picture), sq)
+    on(++done, total)
+    return { picture, found }
+  }
+
+  const first = await look(tapFrame, square(tap, TRACK.firstHalf * src.height))
+  if (!first.found.length) throw new NotFoundError()
+  const start = first.found.reduce((a, b) => (dist(b.torso, tap) < dist(a.torso, tap) ? b : a))
+  const wearing = clothes(first.picture, start)
+  const startBody = TRACK.bodyPerTorso * start.torsoPx
+  const kept = (frame: number, p: Person): TrackedFrame => ({ frame, px: p.px, visibility: p.visibility })
+  const crowded = (found: Person[], me: Person, body: number) =>
+    found.some((p) => p !== me && dist(p.torso, me.torso) < TRACK.crowd * body && dist(p.torso, me.torso) > TRACK.twin * body)
+
+  let endedEarly: Track['endedEarly']
+  const run = async (step: 1 | -1): Promise<TrackedFrame[]> => {
+    const out: TrackedFrame[] = []
+    let at = start.torso
+    let velocity: Vec2 = [0, 0]
+    let body = startBody
+    let lost = 0
+    let odd = 0
+    const end = (frame: number, why: 'crossed' | 'lost') => {
+      // the swing's own start matters more to the player than its tail
+      if (!endedEarly || step === -1) endedEarly = { side: step === 1 ? 'after' : 'before', frame, why }
+      return out
+    }
+    for (let frame = tapFrame + step; frame >= 0 && frame < total; frame += step) {
+      const expected: Vec2 = [at[0] + velocity[0], at[1] + velocity[1]]
+      const { picture, found } = await look(frame, square(expected, TRACK.half * body))
+      const me = found.length ? found.reduce((a, b) => (dist(b.torso, expected) < dist(a.torso, expected) ? b : a)) : null
+      if (!me || dist(me.torso, expected) > TRACK.reach * body) {
+        at = expected
+        if (++lost >= TRACK.lostFrames) return end(frame - step * (lost - 1), 'lost')
+        continue
+      }
+      if (crowded(found, me, body)) return end(frame, 'crossed')
+      odd = colourGap(clothes(picture, me), wearing) > TRACK.colour ? odd + 1 : 0
+      out.push(kept(frame, me))
+      if (odd >= TRACK.colourFrames) {
+        out.splice(-odd)
+        return end(frame - step * (odd - 1), 'crossed')
+      }
+      // after a lost spell `at` is only a guess, so the speed is left alone
+      const seen: Vec2 = lost ? velocity : [me.torso[0] - at[0], me.torso[1] - at[1]]
+      velocity = [
+        TRACK.velocityNew * seen[0] + (1 - TRACK.velocityNew) * velocity[0],
+        TRACK.velocityNew * seen[1] + (1 - TRACK.velocityNew) * velocity[1],
+      ]
+      body = TRACK.bodyKeep * body + (1 - TRACK.bodyKeep) * TRACK.bodyPerTorso * me.torsoPx
+      at = me.torso
+      lost = 0
+    }
+    return out
+  }
+  const after = await run(1)
+  const before = await run(-1)
+  return {
+    frames: [...before.reverse(), kept(tapFrame, start), ...after],
+    bodyPx: startBody,
+    ...(endedEarly && { endedEarly }),
+  }
+}
+
+/** The track must reach this far either side of contact, or there is nothing to review. */
+export const REACH_S = 0.35
+export function reachesContact(track: Track, frameTimes: number[], contact: number): boolean {
+  const first = frameTimes[track.frames[0].frame]
+  const last = frameTimes[track.frames[track.frames.length - 1].frame]
+  const t = frameTimes[contact]
+  return t - first >= REACH_S - 1e-3 && last - t >= REACH_S - 1e-3
+}
+
+/**
+ * MediaPipe posts usage figures to Google by default and has no switch for it.
+ * Nothing about a swing leaves the device, so that one address is refused.
+ */
+const USAGE_HOST = 'https://odml.pa.googleapis.com/'
+let quiet = false
+function refuseUsageReports() {
+  if (quiet) return
+  quiet = true
+  const send = globalThis.fetch
+  globalThis.fetch = (input, init) => {
+    const url = input instanceof Request ? input.url : String(input)
+    return url.startsWith(USAGE_HOST) ? Promise.reject(new TypeError('Usage reports are off')) : send(input, init)
+  }
+}
+
+export type Model = 'heavy' | 'full'
+export type Delegate = 'GPU' | 'CPU'
+
+/** Load the tracker from files beside the page. Only the swing routes import this. */
+export async function loadDetector(
+  base: string,
+  options: { model?: Model; delegate?: Delegate; on?: (bytes: number, of: number) => void; signal?: AbortSignal } = {},
+): Promise<{ detect: Detect; close: () => void }> {
+  const { model = 'heavy', delegate = 'GPU', on, signal } = options
+  refuseUsageReports()
+  const { FilesetResolver, PoseLandmarker } = await import('@mediapipe/tasks-vision')
+  const res = await fetch(`${base}/pose_landmarker_${model}.task`, { signal })
+  if (!res.ok || !res.body) throw new Error(`The body tracker didn't load (${res.status}).`)
+  const of = Number(res.headers.get('content-length')) || 0
+  const chunks: Uint8Array[] = []
+  let bytes = 0
+  const reader = res.body.getReader()
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    chunks.push(value)
+    bytes += value.length
+    on?.(bytes, of)
+  }
+  const modelAssetBuffer = new Uint8Array(bytes)
+  let offset = 0
+  for (const c of chunks) {
+    modelAssetBuffer.set(c, offset)
+    offset += c.length
+  }
+  const files = await FilesetResolver.forVisionTasks(base)
+  const landmarker: PoseLandmarker = await PoseLandmarker.createFromOptions(files, {
+    baseOptions: { modelAssetBuffer, delegate },
+    runningMode: 'IMAGE',
+    numPoses: 2,
+    minPoseDetectionConfidence: 0.3,
+  })
+  return {
+    detect: ({ canvas }) =>
+      landmarker.detect(canvas).landmarks.map((person) => ({
+        at: person.map((l): Vec2 => [l.x, l.y]),
+        visibility: person.map((l) => l.visibility ?? 0),
+      })),
+    close: () => landmarker.close(),
+  }
+}
