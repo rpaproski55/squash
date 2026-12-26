@@ -25,8 +25,8 @@ const MAX_STEPS = 12
 const MARK_SIGMA = 0.06
 /** Limits on lowering the pelvis so a foot can reach (mannequin metres), and the leg stretch that is an error. */
 const MAX_DROP = 0.3
-const PULL = 0.1
-const MAX_PULLS = 60
+const PULL = 0.15
+const MAX_PULLS = 300
 const MIN_PELVIS = 0.4
 const MAX_STRETCH = 1.15
 /** How far the middle of the strings can look from the hand, cm. Nearer only when the racquet points at the camera. */

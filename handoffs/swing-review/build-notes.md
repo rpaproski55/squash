@@ -183,3 +183,23 @@ hitting arm and racquet missed by 0.3 cm. The rule is unchanged.
 - `check.mjs` on the built page at 390 px, in both modes: no page errors. The
   timing mode made no requests to other sites. The review ran through to saved
   with kept answers; a real Claude call from the page has not been made.
+
+## The page after its first try on a phone (2026-12-26)
+
+The owner opened it in the Claude iPhone app, chose a clip and no video appeared.
+The page had saved the image limits (4 at a time) and nothing else, so the cause
+is **not proven**. The likely one: an iPhone can load nothing until a video plays.
+
+- The speed check is one Start button on a made-up clip (`made-up-clip.mjs`).
+  No video to choose, no tap. It times the same crop on every frame, not `follow`.
+- `src/review/openVideo.ts` plays a chosen clip for a moment to make it show, tries
+  a copy if the link fails, and offers a button where the phone wants a tap. Each
+  try is saved, so a failure can be read without asking the owner. Not yet seen
+  working on an iPhone.
+- One step shows at a time. The numbers go to the database, not on screen.
+- With 4 images at once, the court question now sends the whole frame and the two
+  lower quarters first, and its words match what is sent. Before, the lower right
+  quarter would have been dropped.
+- `pullFeet` could give up with several feet out of reach; it now goes on longer.
+- `npm test`: 26 files, 257 tests passed. Type check, build, the swing-test
+  end-to-end check and both modes of `check.mjs` pass, in Chromium only.

@@ -9,31 +9,36 @@
   <body>
     <main>
       <h1>Swing review check</h1>
-      <p>Two checks. <strong>Time this phone</strong> comes first, once. <strong>Review this shot</strong> then runs the automatic review on a swing.</p>
-      <p>The video stays on the phone and is never saved. A review sends still pictures from it to Claude on your plan. Marks and numbers are saved to this private page.</p>
-      <ol id="steps">
-        <li>Choose a clip with one of your shots in it.</li>
-        <li>Stop where you hit the ball, then tap yourself.</li>
-        <li>Pick a check. Keep this page open and touch the screen now and then so it stays awake.</li>
-      </ol>
-      <label class="file" for="clip">Choose a clip<input id="clip" type="file" accept="video/*" /></label>
-      <section id="pick" hidden>
-        <div class="stage" id="stage"><video id="video" muted playsinline preload="auto"></video><span id="ring" hidden></span></div>
-        <input id="scrub" type="range" min="0" max="1" step="0.001" value="0" aria-label="Move through the clip" />
-        <div class="row">
-          <button id="back">Back a frame</button>
-          <button id="forward">Forward a frame</button>
-        </div>
-        <div class="row">
-          <button id="start" class="primary" disabled>Time this phone</button>
-          <button id="review" disabled>Review this shot</button>
-          <label>Your height in cm <input id="height" type="number" inputmode="numeric" min="100" max="230" /></label>
-        </div>
-        <p class="note">Height is only used to size the figure.</p>
+      <section id="speed">
+        <h2>1. Test this phone's speed</h2>
+        <p>Tap Start and leave this page open. It takes a few minutes and uses a built-in clip, so you don't need a video.</p>
+        <button id="start" class="primary big" disabled>Start</button>
+      </section>
+      <section id="own" hidden>
+        <p id="speed-result"></p>
+        <h2>2. Review one of your swings</h2>
+        <p>The video stays on your phone. Still pictures from it go to Claude on your plan.</p>
+        <label class="file big" for="clip">Choose a video<input id="clip" type="file" accept="video/*" /></label>
       </section>
       <p id="status" role="status"></p>
+      <section id="pick" hidden>
+        <button id="tap-to-show" class="primary big" hidden>Show my video</button>
+        <div class="stage" id="stage"><video id="video" muted playsinline preload="auto"></video><span id="ring" hidden></span></div>
+        <div id="controls" hidden>
+          <p><strong>Slide to where you hit the ball, then tap yourself in the picture.</strong></p>
+          <input id="scrub" type="range" min="0" max="1" step="0.001" value="0" aria-label="Move through the video" />
+          <div class="row">
+            <button id="back">Back a frame</button>
+            <button id="forward">Forward a frame</button>
+          </div>
+          <div id="go" hidden>
+            <label>Your height in cm <input id="height" type="number" inputmode="numeric" min="100" max="230" /></label>
+            <p class="note">Only used to size the figure.</p>
+            <button id="review" class="primary big" disabled>Review this shot</button>
+          </div>
+        </div>
+      </section>
       <section id="bar"></section>
-      <table id="results" hidden><tbody></tbody></table>
     </main>
     <script type="module" src="./main.ts"></script>
   </body>

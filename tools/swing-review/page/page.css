@@ -36,3 +36,5 @@ input[type='range'] { width: 100%; min-height: 44px; accent-color: var(--accent)
 .turn { display: none; }
 @media (min-width: 700px) { .pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 @media (max-width: 699px) and (orientation: portrait) { .turn { display: block; } }
+.big { width: 100%; justify-content: center; min-height: 52px; box-sizing: border-box; margin: 8px 0; }
+[hidden] { display: none !important; }

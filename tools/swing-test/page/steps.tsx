@@ -1,5 +1,5 @@
 /** The steps for one clip, in order. Each one unlocks the next. */
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { placeSwing } from '../../../src/swing/fit'
 import { POSITION_NAMES } from '../../../src/swing/positions'
 import { unsureAt } from '../../../src/swing/sure'
@@ -7,6 +7,7 @@ import { KEY_POSITIONS, PARTS, type Judgement, type KeyPosition, type MineAnswer
 import { fingerprint } from './fingerprint'
 import { Stage } from './Stage'
 import { cameraFor, stockPose, VIEWS, type View } from './swingView'
+import { wake } from '../../../src/review/openVideo'
 import { useFrameVideo, type Timeline } from './video'
 
 const PART_NAMES: Record<Part, string> = { head: 'Head', torso: 'Body', legs: 'Legs', offArm: 'Other arm', hitArm: 'Racquet arm', racquet: 'Racquet' }
@@ -25,10 +26,19 @@ export interface ClipDoc {
 /** The video box, keeping the clip's own shape. */
 function VideoBox({ url, aspect, onVideo }: { url: string; aspect: number; onVideo: (v: HTMLVideoElement | null) => void }) {
   const [broken, setBroken] = useState(false)
+  const own = useRef<HTMLVideoElement | null>(null)
+  const attach = useCallback((v: HTMLVideoElement | null) => { own.current = v; onVideo(v) }, [onVideo])
+  // an iPhone can load nothing until a video has played
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (own.current && own.current.readyState < 2) void wake(own.current)
+    }, 1000)
+    return () => clearTimeout(timer)
+  }, [url])
   return (
     <>
       <div className="box" style={{ '--aspect': aspect, aspectRatio: aspect } as React.CSSProperties}>
-        <video ref={onVideo} src={url} muted playsInline preload="auto" onError={() => setBroken(true)} />
+        <video ref={attach} src={url} muted playsInline preload="auto" onError={() => setBroken(true)} />
       </div>
       {broken && <p>This browser can't play that file. Export it as "Most Compatible", upload the new file to the thread too, and pick it here.</p>}
     </>

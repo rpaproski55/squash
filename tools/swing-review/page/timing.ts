@@ -1,7 +1,7 @@
-/** Build step 0: how long the tracker takes on this device, and whether its answers hold up on the graphics chip. */
+/** Build step 0. Gives the seconds the whole window takes: how long the tracker takes on this device, and whether its answers hold up on the graphics chip. */
 import type { Vec2 } from '../../../src/anim/types'
-import { median, nearestFrame, openFrames, type FrameSource } from '../../../src/review/frames'
-import { follow, LM, loadDetector, type Delegate, type Detect, type Model, type Track } from '../../../src/review/tracker'
+import { median, openFrames, type FrameSource, type Square } from '../../../src/review/frames'
+import { LM, loadDetector, TRACK, type Delegate, type Detect, type Model } from '../../../src/review/tracker'
 
 export type Report = (name: string, value: string | number) => void
 
@@ -10,87 +10,85 @@ const TOO_SLOW = 240
 const SAMPLE = 60
 const now = () => performance.now() / 1000
 
-interface Run { track: Track | null; perFrame: number; seek: number; detect: number; frames: number; loadS: number; warmS: number }
+interface Run { perFrame: number; seek: number; detect: number; frames: number; found: number; loadS: number; warmS: number }
 
-async function time(src: FrameSource, model: Model, delegate: Delegate, tapFrame: number, tap: Vec2, limit: number, say: (s: string) => void): Promise<Run> {
+/** The square the player stays in, near enough. */
+const around = (src: FrameSource, body: Vec2): Square => {
+  const half = TRACK.firstHalf * src.height
+  return { x: body[0] - half, y: body[1] - half, size: 2 * half }
+}
+
+async function time(src: FrameSource, model: Model, delegate: Delegate, square: Square, limit: number, say: (s: string) => void): Promise<Run> {
   const t0 = now()
   const { detect, close } = await loadDetector('./pose', {
-    model, delegate, on: (bytes) => say(`Loading the ${model} model, ${(bytes / 1e6).toFixed(0)} MB`),
+    model, delegate, on: (bytes) => say(`Loading the tracker, ${(bytes / 1e6).toFixed(0)} MB`),
   })
   const loadS = now() - t0
   const seeks: number[] = []
+  // with nobody found the tracker does half the work; on a real swing somebody nearly always is
   const looks: number[] = []
+  const empty: number[] = []
   let warmS = 0
-  const timedSrc: FrameSource = {
-    ...src,
-    async grab(...args) {
-      const t = now()
-      const picture = await src.grab(...args)
-      seeks.push(now() - t)
-      return picture
-    },
-  }
-  const timedDetect: Detect = (picture) => {
-    const t = now()
-    const found = detect(picture)
-    // the first one also sets the model up
-    if (!warmS) warmS = now() - t
-    else looks.push(now() - t)
-    return found
-  }
-  const enough = new AbortController()
+  let found = 0
   const mean = (a: number[]) => a.reduce((s, v) => s + v, 0) / Math.max(1, a.length)
-  const each = () => mean(seeks) + mean(looks)
-  let track: Track | null = null
+  const each = () => mean(seeks) + mean(looks.length ? looks : empty)
+  const of = src.frameTimes.length
   try {
-    track = await follow(timedSrc, timedDetect, tapFrame, tap, (done, of) => {
-      say(`Following you with the ${model} model (${delegate}): frame ${done} of ${of}`)
-      if (done >= limit || (done >= SAMPLE && each() * of > TOO_SLOW)) enough.abort()
-    }, enough.signal)
-  } catch (e) {
-    if (!enough.signal.aborted) throw e
+    for (let frame = 0; frame < of; frame++) {
+      const t = now()
+      const picture = await src.grab(frame, square, TRACK.crop)
+      const t1 = now()
+      const people = detect(picture)
+      seeks.push(t1 - t)
+      // the first look also sets the model up
+      if (!frame) warmS = now() - t1
+      else (people.length ? looks : empty).push(now() - t1)
+      if (people.length) found++
+      say(`Testing: frame ${frame + 1} of ${Math.min(of, limit)}`)
+      if (frame + 1 >= limit || (frame + 1 >= SAMPLE && each() * of > TOO_SLOW)) break
+    }
   } finally {
     close()
   }
-  return { track, perFrame: each(), seek: median(seeks), detect: median(looks), frames: seeks.length, loadS, warmS }
+  return { perFrame: each(), seek: median(seeks), detect: median(looks.length ? looks : empty), frames: seeks.length, found, loadS, warmS }
 }
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e)).slice(0, 200)
 const ms = (s: number) => `${Math.round(s * 1000)} ms`
 
-/** How far apart two trackers put the same joints, share of body height. */
-async function compare(src: FrameSource, a: Detect, b: Detect, track: Track): Promise<number> {
+/** How far apart two trackers put the same joints, share of body height. Null when neither had anyone to compare. */
+async function compare(src: FrameSource, a: Detect, b: Detect, square: Square): Promise<number | null> {
   const gaps: number[] = []
-  const step = Math.max(1, Math.floor(track.frames.length / 10))
-  for (let i = 0; i < track.frames.length; i += step) {
-    const f = track.frames[i]
-    const hips: Vec2 = [(f.px[LM.hipL][0] + f.px[LM.hipR][0]) / 2, (f.px[LM.hipL][1] + f.px[LM.hipR][1]) / 2]
-    const size = 1.6 * track.bodyPx
-    const picture = await src.grab(f.frame, { x: hips[0] - size / 2, y: hips[1] - size / 2, size }, 768)
+  const step = Math.max(1, Math.floor(src.frameTimes.length / 10))
+  for (let frame = 0; frame < src.frameTimes.length; frame += step) {
+    const picture = await src.grab(frame, square, TRACK.crop)
     const [p, q] = [a(picture)[0], b(picture)[0]]
-    if (!p || !q) gaps.push(1)
-    else for (const j of Object.values(LM)) gaps.push(Math.hypot(p.at[j][0] - q.at[j][0], p.at[j][1] - q.at[j][1]) * 1.6)
+    if (!p || !q) continue
+    const middle = (l: number, r: number): Vec2 => [(p.at[l][0] + p.at[r][0]) / 2, (p.at[l][1] + p.at[r][1]) / 2]
+    const [s, h] = [middle(LM.shoulderL, LM.shoulderR), middle(LM.hipL, LM.hipR)]
+    const body = TRACK.bodyPerTorso * Math.hypot(s[0] - h[0], s[1] - h[1])
+    for (const j of Object.values(LM)) gaps.push(Math.hypot(p.at[j][0] - q.at[j][0], p.at[j][1] - q.at[j][1]) / body)
   }
-  return median(gaps)
+  return gaps.length ? median(gaps) : null
 }
 
-export async function runTiming(video: HTMLVideoElement, tapTime: number, tap: Vec2, report: Report, say: (s: string) => void) {
+export async function runTiming(video: HTMLVideoElement, contact: number, body: Vec2, report: Report, say: (s: string) => void): Promise<number> {
   const signal = new AbortController().signal
-  say('Reading every frame around the shot')
+  say('Getting ready')
   let t = now()
-  const src = await openFrames(video, tapTime, signal)
+  const src = await openFrames(video, contact, signal)
   const readS = now() - t
   const count = src.frameTimes.length
   report('Video', `${src.width} × ${src.height}`)
   report('Frames in the window', `${count} (${src.filled.size} skipped by the browser)`)
   report('Reading the frame times', `${readS.toFixed(1)} s`)
-  const tapFrame = nearestFrame(src.frameTimes, tapTime)
+  const square = around(src, body)
 
   let heavy: Run | null = null
   let used: Delegate = 'GPU'
   for (const delegate of ['GPU', 'CPU'] as const) {
     try {
-      heavy = await time(src, 'heavy', delegate, tapFrame, tap, Infinity, say)
+      heavy = await time(src, 'heavy', delegate, square, Infinity, say)
       used = delegate
       break
     } catch (e) {
@@ -104,31 +102,29 @@ export async function runTiming(video: HTMLVideoElement, tapTime: number, tap: V
   report('Per frame', `${ms(heavy.perFrame)} (moving the video ${ms(heavy.seek)}, tracking ${ms(heavy.detect)})`)
   report('Frames timed', heavy.frames)
   report('Whole window, heavy model', `${full.toFixed(0)} s (limit 90 s)`)
-  if (heavy.track) {
-    const { frames, endedEarly } = heavy.track
-    report('Followed', `${frames.length} frames${endedEarly ? `, stopped ${endedEarly.side} the hit: ${endedEarly.why}` : ''}`)
-  }
+  report('Frames with someone found', heavy.found)
 
   try {
-    const light = await time(src, 'full', used, tapFrame, tap, 30, say)
+    const light = await time(src, 'full', used, square, 30, say)
     report('Whole window, lighter model', `about ${(readS + light.loadS + light.warmS + light.perFrame * count).toFixed(0)} s`)
   } catch (e) {
     report('Lighter model', `failed: ${message(e)}`)
   }
 
   // some graphics chips give wrong answers quietly
-  if (used === 'GPU' && heavy.track) {
+  if (used === 'GPU') {
     say('Checking the graphics chip gives the same answers')
     try {
       const gpu = await loadDetector('./pose', { delegate: 'GPU' })
       const cpu = await loadDetector('./pose', { delegate: 'CPU' })
       t = now()
-      const gap = await compare(src, gpu.detect, cpu.detect, heavy.track)
+      const gap = await compare(src, gpu.detect, cpu.detect, square)
       gpu.close()
       cpu.close()
-      report('Graphics chip against processor', `${(gap * 100).toFixed(1)}% of body height apart`)
+      report('Graphics chip against processor', gap === null ? 'nobody to compare' : `${(gap * 100).toFixed(1)}% of body height apart`)
     } catch (e) {
       report('Graphics chip against processor', `failed: ${message(e)}`)
     }
   }
+  return full
 }

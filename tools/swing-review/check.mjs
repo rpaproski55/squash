@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * Opens the built check page in Chromium, as a phone would, and runs it on one clip.
+ * Opens the built check page in Chromium, as a phone would: the speed check, then opening one clip and tapping the player.
  *
  *   node tools/swing-review/check.mjs <clip> <contactSeconds> <x> <y> [screenshot.png]     x and y in video pixels
  *
@@ -31,6 +31,7 @@ const outside = []
 const errors = []
 page.on('request', (r) => !r.url().startsWith(url) && !/^(blob|data):/.test(r.url()) && outside.push(r.url()))
 page.on('pageerror', (e) => errors.push(e.message))
+page.on('console', (m) => m.text().startsWith('No replay') && console.log(m.text()))
 const answers = process.env.ANSWERS
 const reply = (kind) => JSON.parse(readFileSync(join(answers, kind, 'reply.json'), 'utf8'))
 await page.exposeFunction('answer', (prompt) => {
@@ -41,25 +42,29 @@ await page.exposeFunction('answer', (prompt) => {
   const nearest = (n) => frames.reduce((a, b) => (Math.abs(b.frame - n) < Math.abs(a.frame - n) ? b : a))
   return { frames: asked.map((frame) => ({ ...nearest(frame), frame })) }
 })
-await page.addInitScript(() => {
+await page.addInitScript((skipSpeed) => {
   window.saved = {}
   const uses = {
-    db: { doc: (path) => ({ set: async (v) => { window.saved[path] = v }, get: async () => ({ exists: false }) }) },
-    sample: { json: (prompt) => window.answer(prompt), limits: async () => ({ maxPromptBytes: 262144, images: { maxCount: 20, maxInputBytes: 2e7, mediaTypes: ['image/jpeg'] } }) },
+    db: { doc: (path) => ({ set: async (v) => { window.saved[path] = v }, get: async () => ({ exists: path === 'settings/phone' && skipSpeed, data: () => ({ timing: 'done', seconds: 60 }) }) }) },
+    sample: { json: (prompt) => window.answer(prompt), limits: async () => ({ maxPromptBytes: 262144, images: { maxCount: 4, maxInputBytes: 2e7, mediaTypes: ['image/jpeg'] } }) },
   }
   window.claude = { use: async (name) => uses[name] ?? null }
-})
+}, !!answers)
 await page.goto(url)
-await page.locator('#clip').setInputFiles(clip)
-await page.waitForFunction(() => document.querySelector('video').readyState >= 2)
-await page.locator('#scrub').evaluate((el, v) => { el.value = v; el.dispatchEvent(new Event('input')) }, at)
-await page.waitForTimeout(500)
-const [box, size] = await page.locator('video').evaluate((v) => [v.getBoundingClientRect().toJSON(), [v.videoWidth, v.videoHeight]])
-await page.locator('#stage').click({ position: { x: (x / size[0]) * box.width, y: (y / size[1]) * box.height } })
-if (shot) await page.screenshot({ path: shot })
+const openClip = async () => {
+  await page.locator('#clip').setInputFiles(clip)
+  await page.locator('#scrub').waitFor({ timeout: 30_000 })
+  if (shot) await page.screenshot({ path: shot.replace('.png', '-opened.png'), fullPage: true })
+  await page.locator('#scrub').evaluate((el, v) => { el.value = v; el.dispatchEvent(new Event('input')) }, at)
+  await page.waitForTimeout(500)
+  const [box, size] = await page.locator('video').first().evaluate((v) => [v.getBoundingClientRect().toJSON(), [v.videoWidth, v.videoHeight]])
+  await page.locator('#stage').click({ position: { x: (x / size[0]) * box.width, y: (y / size[1]) * box.height } })
+  await page.locator('#review').waitFor()
+}
 if (answers) {
   // the lighter tracker is close enough here, and twice as fast
   await page.route('**/pose_landmarker_heavy.wasm', (r) => r.continue({ url: r.request().url().replace('heavy', 'full') }))
+  await openClip()
   const press = (name) => page.getByRole('button', { name, exact: true }).click()
   await page.locator('#height').fill('180')
   await page.locator('#review').click()
@@ -96,11 +101,12 @@ if (answers) {
   http.close()
   process.exit()
 }
+if (shot) await page.screenshot({ path: shot })
 await page.locator('#start').click()
-await page.waitForFunction(() => Object.values(window.saved).some((d) => d.state !== 'running'), null, { timeout: 900_000, polling: 1000 })
-const [doc] = await page.evaluate(() => Object.values(window.saved))
-console.log(doc.state, doc.results, await page.locator('#status').textContent())
-if (shot) await page.screenshot({ path: shot.replace('.png', '-done.png'), fullPage: true })
+await page.waitForFunction(() => Object.entries(window.saved).some(([path, d]) => path.startsWith('checks/') && ['done', 'failed'].includes(d.state)), null, { timeout: 900_000, polling: 1000 })
+console.log(JSON.stringify(await page.evaluate(() => window.saved), null, 1))
+await openClip()
+if (shot) await page.screenshot({ path: shot.replace('.png', '-tapped.png'), fullPage: true })
 console.log(`Requests to other sites: ${outside.length ? outside.join(', ') : 'none'}. Page errors: ${errors.join('; ') || 'none'}`)
 await browser.close()
 http.close()

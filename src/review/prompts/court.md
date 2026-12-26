@@ -1,6 +1,6 @@
 You are reading a squash court from one video frame, so that code can work out where the camera stood.
 
-Image 1 is the whole frame. Images 2 to 5 are its quarters, enlarged: top left, top right, bottom left, bottom right. They overlap. Each image has its own light blue grid, 0 to 1000 across and 0 to 1000 down, labelled along the top and left edges.
+Image 1 is the whole frame. {{quarters}} Each image has its own light blue grid, 0 to 1000 across and 0 to 1000 down, labelled along the top and left edges.
 
 The camera is behind the back wall, often behind glass, looking at the front wall. Left and right below are as the camera sees them. Reflections of lights and people in the glass are not court lines. Door frames, hinges and vertical stripes on the glass are not court lines.
 
@@ -25,6 +25,6 @@ Rules:
 
 Reply with only this JSON:
 
-{"points": [{"point": "T", "image": 4, "x": 512, "y": 233}]}
+{"points": [{"point": "T", "image": 1, "x": 512, "y": 233}]}
 
-`image` is the image's number, 1 to 5. If you cannot read the court, reply {"points": []}.
+`image` is the image's number, 1 to {{count}}. If you cannot read the court, reply {"points": []}.

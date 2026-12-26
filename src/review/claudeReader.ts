@@ -1,5 +1,6 @@
 /** The Reader inside a Claude page: `claude.use('sample')`, on the player's own plan. */
 import { getSwingPoint } from '../content/swingPoints'
+import { QUARTERS } from './images'
 import { atFps, CONTACT_SHIFT } from './moments'
 import type { Metrics } from './metrics'
 import coachText from './prompts/coach.md?raw'
@@ -36,7 +37,11 @@ export function metricWords(m: Metrics): string {
   ].join('\n')
 }
 
-export const courtPrompt = () => courtText
+export const courtPrompt = (count: number) =>
+  fill(courtText, {
+    count,
+    quarters: count > 1 ? `The others are quarters of it, enlarged, in this order: ${QUARTERS.slice(0, count - 1).join(', ')}. They overlap.` : '',
+  })
 export const momentPrompt = (c: MomentCtx) => fill(momentsText, { fps: Math.round(c.fps), tapped: c.tapped, shift: atFps(CONTACT_SHIFT, c.fps) })
 export const jointPrompt = (c: JointCtx) => fill(jointsText, { count: c.frames.length, frames: c.frames.join(', ') })
 export const coachPrompt = (c: CoachCtx) =>
@@ -63,7 +68,7 @@ export function claudeReader(sample: Sample, maxImages: number, signal?: AbortSi
     // where few images are allowed, the enlarged quarters matter less than the whole
     court: async (images, ctx) => {
       const n = Math.min(images.length, maxImages)
-      return checkCourt(await ask(courtPrompt(), images.slice(0, n)), { ...ctx, regions: ctx.regions.slice(0, n) })
+      return checkCourt(await ask(courtPrompt(n), images.slice(0, n)), { ...ctx, regions: ctx.regions.slice(0, n) })
     },
     moments: async (sheets, ctx) => checkMoments(await ask(momentPrompt(ctx), sheets), ctx),
     joints: (crops, ctx) =>

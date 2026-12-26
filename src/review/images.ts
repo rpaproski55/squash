@@ -51,14 +51,16 @@ function label(ctx: CanvasRenderingContext2D, text: string, x: number, y: number
   ctx.fillText(text, x + 1, y)
 }
 
+/** The whole, then the quarters, most useful first: the floor lines are low, and Claude may take only the first few. */
+export const QUARTERS = ['bottom left', 'bottom right', 'top left', 'top right'] as const
 export function courtRegions(w: number, h: number): Region[] {
   const [qw, qh] = [w * QUARTER, h * QUARTER]
   return [
     { x: 0, y: 0, w, h },
-    { x: 0, y: 0, w: qw, h: qh },
-    { x: w - qw, y: 0, w: qw, h: qh },
     { x: 0, y: h - qh, w: qw, h: qh },
     { x: w - qw, y: h - qh, w: qw, h: qh },
+    { x: 0, y: 0, w: qw, h: qh },
+    { x: w - qw, y: 0, w: qw, h: qh },
   ]
 }
 
