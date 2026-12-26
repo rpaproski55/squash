@@ -104,3 +104,82 @@ All ten findings in `review.md` were worked. Old frozen swings are unchanged.
 - F6 to F10: one set of definitions (`src/swing/positions.ts`), an end marker
   keeps notes after the results, the clean-up lists the hosted copies, `probe`
   and the end-to-end check refuse a used folder.
+
+# In the app: build steps 0 and 1 (2026-12-26, builder, claude-opus-5-6)
+
+Status: built, **both gates still open**. Design: `design-app.md`. No app
+screens were built. The playbook asks for a workhorse model here; this ran on a
+stronger one, and the owner was told.
+
+- **Step 0**, the private page "Swing review check": times the tracker on a phone
+  and prints the image limits. **Gate open:** it has not run on the owner's phone.
+  On a desktop with no graphics chip the whole window took 111 s with the
+  heavy model and 51 s with the lighter one, which says little about a phone.
+- **Step 1**, `src/review/`: the whole pipeline, and a "Review this shot" button
+  on the same page. The player marks backswing, contact and follow-through
+  first, then judges the replay and its solid parts. All of it is saved to the
+  page's database (`reviews`, `tracks`). **Gate open:** the automatic bar needs
+  three new solo swings.
+
+## What was tried on the three known swings
+
+A plumbing check, not the bar. The builder stood in for the page's Claude call,
+on stills from the same prompts, and had already seen the owner's marks, so
+agreement on the moments means nothing here.
+
+| Swing | Tracked | Court | Replay |
+|---|---|---|---|
+| Round 1, clip 1 | to 0.5 s after contact | passed (2.7 px) | yes; median fit 6.8 cm; at contact it matches the video by eye |
+| Round 2, clip 1 | reaches contact on both sides | passed | not run: joints were not marked |
+| Round 2, clip 2 | to 1.2 s after contact | passed | not run: joints were not marked |
+
+It found four real faults, all fixed: the tracker stopped at an opponent standing
+behind the player; it made up legs hidden behind the door frame; one lifted foot
+dragged the whole body 35 cm off; and one bad foot meant no replay at all.
+
+**The bar's part (d) looks tight.** Side-on at contact, the far shoulder, hip and
+arm are behind the body, and a part is solid only when every joint in it is seen.
+So torso and off arm will nearly always be faded, which leaves four parts of six
+at best, and three are needed. On the one full run only the head was solid; the
+hitting arm and racquet missed by 0.3 cm. The rule is unchanged.
+
+## Deviations
+
+1. `follow` takes the detector as an argument, so tests need no model.
+2. The tracker ignores a person whose torso is under 0.9 of the player's usual
+   one: they are further away. It also stops after three frames of legs
+   it can hardly see. **An opponent in the same colours is still a risk**; solo
+   clips avoid it.
+3. MediaPipe reports usage to Google by default. That address is refused.
+4. The model files are named `.wasm`: the page host would not serve `.task`.
+5. The timing covers the whole window, not 60 frames, and also times the lighter
+   model. It stops after 60 frames when the total would pass 240 s.
+6. The moment sheets add six wider stills, because ready and recovery fall
+   outside the design's range.
+7. Court answers name the image they were read from and are mapped back.
+8. Back to the T is measured from the ankles on the floor, not the hips: the
+   hips' plane is edge-on to a low camera. It is empty when hitting from the T.
+9. The front knee angle is as seen from the camera, not in 3D.
+10. Crops fit the body and the racquet's reach, with room for unseen legs.
+11. **Plants.** A plant is an ankle staying within 0.035 body heights of one spot,
+    letting the tracker slip for two frames. Moving feet get no one-frame plant
+    except at contact. Round 1 needed those by hand; from the tracker they made
+    the fit worse (8.2 cm against 6.8 cm).
+12. Where the tracker scores a joint under 0.5 and Claude saw it elsewhere,
+    Claude's mark is used and the part is faded.
+13. `fitSwing` has a `pullFeet` option, used only here: a foot out of the leg's
+    reach is brought in and the legs fade, instead of an error. The swing test
+    still refuses it.
+14. If the arm is disputed at contact, points resting on it are dropped; other
+    faded parts drop a point to a guess. "Standing tall" is dropped when the knee
+    is clearly bent.
+15. Extra files: `images.ts`, `rules.ts`, `testTrack.ts`, and `dry.mjs`, which runs
+    a clip on a computer with the answers given by hand.
+
+## Checks
+
+- `npm test`: 25 files, 250 tests passed. `npx tsc -b`, `npm run build`: pass.
+- `node tools/swing-test/e2e.mjs`: passes, so the old swing test still works.
+- `check.mjs` on the built page at 390 px, in both modes: no page errors. The
+  timing mode made no requests to other sites. The review ran through to saved
+  with kept answers; a real Claude call from the page has not been made.

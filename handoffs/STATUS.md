@@ -26,9 +26,11 @@ Design, Planning, Build, Review. Mapped from `docs/PRODUCT_BRIEF.md`:
 - **swing-review, in the app**: design approved by the owner 2026-12-25
   (`handoffs/swing-review/design-app.md`), after the owner accepted the swing
   test at one pass and one miss. The owner chose to run the whole app as a
-  private page inside Claude first. **Waits on the owner:** about
-  30 seconds of solo forehand drives from behind, for the automatic bar. The build needs PR 3 merged and starts with two
-  checks (phone speed, then the automatic bar) before any screens.
+  private page inside Claude first. Build steps 0 and 1 are built
+  (2026-12-26, `build-notes.md`, "In the app"); neither gate has been passed.
+  **Waits on the owner:** one phone timing on the private page "Swing review
+  check", then about 30 seconds of solo forehand drives from behind and three
+  of them reviewed on that page. No app screens before the bar passes.
 - **video-coaching**: spec approved 2026-12-04, then amended the same day:
   match logging, the level-change suggestion and the Levels tab are hidden
   and the home screen goes video-first (brief section 12).
