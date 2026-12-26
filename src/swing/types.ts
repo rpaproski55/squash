@@ -8,7 +8,8 @@ import type { Camera, FigureClip, Vec2 } from '../anim/types'
 export type { Camera, FigureClip, Vec2 }
 
 export type Angle = 'behind' | 'behind-right' | 'side'
-export type ClipId = 'c1' | 'c2' | 'c3'
+/** The swing test used c1 to c3; the app gives every review its own. */
+export type ClipId = string
 export type Round = 'first' | 'fix'
 export const KEY_POSITIONS = ['ready', 'backswing', 'contact', 'follow', 'recovery'] as const
 export type KeyPosition = (typeof KEY_POSITIONS)[number]
@@ -50,6 +51,8 @@ export interface Marks {
   plants: Plant[]
   crops: Crop[]
   passes: [FrameMarks[], FrameMarks[]]
+  /** Joints only one pass can see. They may be sure without a second look. */
+  singleSource?: Joint[]
 }
 
 export const PARTS = ['head', 'torso', 'legs', 'offArm', 'hitArm', 'racquet'] as const

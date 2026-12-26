@@ -27,6 +27,8 @@ const MARK_SIGMA = 0.06
 const MAX_DROP = 0.3
 const MIN_PELVIS = 0.4
 const MAX_STRETCH = 1.15
+/** How far the middle of the strings can look from the hand, cm. Nearer only when the racquet points at the camera. */
+const RACQUET_CM = [45, 75] as const
 
 /** Solved channels and the width of the prior on each. */
 const SCALARS = ['pelvisHeight', 'hipYaw', 'chestYaw', 'lean', 'toeL', 'toeR'] as const
@@ -70,7 +72,7 @@ export function jointOf(f: FigurePose, j: Joint): Vec3 {
 }
 
 /** Where the line of sight through a pixel meets the plane z = height. Null if it does not. */
-function castToPlane(P: Projector, px: Vec2, w: number, h: number, height: number): Vec2 | null {
+export function castToPlane(P: Projector, px: Vec2, w: number, h: number, height: number): Vec2 | null {
   // toCam is a rotation about the camera, so its rows are the camera axes
   const o = P.cam.pos
   const axis = [0, 1, 2].map((i) => P.toCam(V.add(o, [i === 0 ? 1 : 0, i === 1 ? 1 : 0, i === 2 ? 1 : 0])))
@@ -86,6 +88,7 @@ interface Averaged { px: Vec2; weight: number; seen: boolean; passes?: [Vec2, Ve
 /** Step 1: average the two passes, in full-frame pixels. */
 export function averageMarks(marks: Marks): Map<number, Partial<Record<Joint, Averaged>>> {
   const crops = new Map(marks.crops.map((c) => [c.frame, c]))
+  const single = new Set(marks.singleSource)
   const out = new Map<number, Partial<Record<Joint, Averaged>>>()
   const byFrame = marks.passes.map((pass) => new Map(pass.map((m) => [m.frame, m])))
   const frames = [...new Set(marks.passes.flatMap((p) => p.map((m) => m.frame)))].sort((a, b) => a - b)
@@ -100,7 +103,7 @@ export function averageMarks(marks: Marks): Map<number, Partial<Record<Joint, Av
           ? [{ px: [crop.x + (m.x / 1000) * crop.size, crop.y + (m.y / 1000) * crop.size], seen: m.seen }]
           : [])
       if (!at.length) continue
-      const seen = at.length === 2 && at.every((a) => a.seen === 'seen')
+      const seen = (at.length === 2 || single.has(j)) && at.every((a) => a.seen === 'seen')
       joints[j] = {
         px: [at.reduce((s, a) => s + a.px[0], 0) / at.length, at.reduce((s, a) => s + a.px[1], 0) / at.length],
         weight: seen ? 1 : 0.4,
@@ -287,7 +290,17 @@ export function fitSwing(info: ClipInfo, marks: Marks, playerHeight: number): Sw
       if (!m) return { seen: false, passCm: Infinity, fitCm: Infinity }
       const q = P.project(jointOf(posed, j))
       const cm = (a: Vec2, b: Vec2) => (Math.hypot(a[0] - b[0], a[1] - b[1]) / q.scale) * 100
-      return { seen: m.seen, passCm: m.passes ? cm(...m.passes) : Infinity, fitCm: cm([q.x, q.y], m.px) }
+      const fitCm = cm([q.x, q.y], m.px)
+      if (!marks.singleSource?.includes(j)) return { seen: m.seen, passCm: m.passes ? cm(...m.passes) : Infinity, fitCm }
+      let seen = m.seen
+      if (j === 'racquetHead' && seen) {
+        // nothing agrees with a lone mark, so it has to be a racquet's length from the hand
+        const hand = P.project(jointOf(posed, 'handR'))
+        const marked = joints.handR ? cm(joints.handR.px, m.px) : Infinity
+        const drawn = cm([hand.x, hand.y], [q.x, q.y])
+        seen = marked <= RACQUET_CM[1] && (marked >= RACQUET_CM[0] || drawn < RACQUET_CM[0])
+      }
+      return { seen, passCm: Infinity, fitCm, singleSource: true }
     }
     for (const j of JOINTS) {
       if (!joints[j]) continue

@@ -18,3 +18,21 @@ button:focus-visible, .file:focus-within, input:focus-visible { outline: 3px sol
 table { width: 100%; border-collapse: collapse; }
 td { padding: 8px 0; border-top: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
 td:last-child { text-align: right; padding-left: 12px; font-weight: 600; }
+/* the video keeps feeding frames while a review runs, so it stays on the page */
+.stage.small video { max-height: 90px; }
+.note { font-size: 0.85rem; color: var(--ink-3); }
+.row { align-items: center; margin: 8px 0; }
+h2 { font-size: 1.05rem; margin: 8px 0; }
+button[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+input[type='number'], textarea { font: inherit; min-height: 44px; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--surface); color: var(--ink); }
+input[type='number'] { width: 6em; }
+textarea { width: 100%; box-sizing: border-box; padding: 10px; }
+input[type='range'] { width: 100%; min-height: 44px; accent-color: var(--accent); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; margin: 12px 0; }
+.pair { display: grid; gap: 8px; justify-items: center; grid-template-columns: minmax(0, 1fr); }
+.box { position: relative; width: 100%; max-width: calc(38vh * var(--aspect)); aspect-ratio: var(--aspect); background: var(--stage); border-radius: var(--radius-s); overflow: hidden; }
+.box video, .box canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.badge { position: absolute; left: 8px; top: 8px; padding: 2px 8px; border-radius: 8px; background: var(--surface); font-size: 0.8rem; font-weight: 700; }
+.turn { display: none; }
+@media (min-width: 700px) { .pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+@media (max-width: 699px) and (orientation: portrait) { .turn { display: block; } }

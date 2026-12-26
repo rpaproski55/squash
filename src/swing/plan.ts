@@ -7,12 +7,12 @@ const SWING_GAP = 0.1
 const REST_GAP = 0.25
 
 /** First and last frame of the marking window. */
-export function windowFrames(contact: number, frameTimes: number[]): [number, number] {
+export function windowFrames(contact: number, frameTimes: number[], window: { before: number; after: number } = WINDOW): [number, number] {
   const t = frameTimes[contact]
   let a = contact
   let b = contact
-  while (a > 0 && frameTimes[a - 1] >= t - WINDOW.before - 1e-6) a--
-  while (b < frameTimes.length - 1 && frameTimes[b + 1] <= t + WINDOW.after + 1e-6) b++
+  while (a > 0 && frameTimes[a - 1] >= t - window.before - 1e-6) a--
+  while (b < frameTimes.length - 1 && frameTimes[b + 1] <= t + window.after + 1e-6) b++
   return [a, b]
 }
 
@@ -30,22 +30,25 @@ function fill(chosen: Set<number>, from: number, to: number, gap: number, times:
 
 /**
  * The frames to mark, at most MAX_FRAMES. When a long window would need more,
- * the spacing outside the swing is widened until it fits.
+ * the spacing outside the swing is widened until it fits. Positions outside a
+ * window of the caller's own are not marked.
  */
-export function pickFrames(events: Events, frameTimes: number[]): number[] {
+export function pickFrames(events: Events, frameTimes: number[], window: { before: number; after: number } = WINDOW): number[] {
   const contact = events.contact.frame
-  const [a, b] = windowFrames(contact, frameTimes)
+  const [a, b] = windowFrames(contact, frameTimes, window)
+  // the swing test marks its five positions wherever they fall
+  const [lo, hi] = window === WINDOW ? [0, frameTimes.length - 1] : [a, b]
   const must = [a, b, ...KEY_POSITIONS.map((k) => events[k].frame)]
   for (let d = -2; d <= 2; d++) must.push(contact + d)
   const back = Math.max(a, Math.min(events.backswing.frame, contact))
   const follow = Math.min(b, Math.max(events.follow.frame, contact))
   for (let rest = REST_GAP, swing = SWING_GAP; ; rest += 0.01) {
-    const chosen = new Set(must.filter((f) => f >= 0 && f < frameTimes.length))
+    const chosen = new Set(must.filter((f) => f >= lo && f <= hi))
     fill(chosen, back, follow, swing, frameTimes)
     fill(chosen, a, back, rest, frameTimes)
     fill(chosen, follow, b, rest, frameTimes)
     if (chosen.size <= MAX_FRAMES) return [...chosen].sort((x, y) => x - y)
-    if (rest > WINDOW.before) swing += 0.01
+    if (rest > window.before) swing += 0.01
   }
 }
 

@@ -34,8 +34,10 @@ export const TRACK = {
   bodyKeep: 0.95,
   velocityNew: 0.6,
   lostFrames: 4,
-  /** Another torso this near ends the track, body heights. */
+  /** Another torso this near ends the track, body heights, unless it is someone further away. */
   crowd: 0.35,
+  /** A torso smaller than this share of the player's is behind them: it cannot hide them. */
+  behind: 0.9,
   /** Two poses this near are the same person found twice, body heights. */
   twin: 0.08,
   colour: 18,
@@ -106,7 +108,10 @@ export async function follow(
   const startBody = TRACK.bodyPerTorso * start.torsoPx
   const kept = (frame: number, p: Person): TrackedFrame => ({ frame, px: p.px, visibility: p.visibility })
   const crowded = (found: Person[], me: Person, body: number) =>
-    found.some((p) => p !== me && dist(p.torso, me.torso) < TRACK.crowd * body && dist(p.torso, me.torso) > TRACK.twin * body)
+    found.some((p) => {
+      const gap = dist(p.torso, me.torso)
+      return p !== me && gap < TRACK.crowd * body && gap > TRACK.twin * body && p.torsoPx > TRACK.behind * me.torsoPx
+    })
 
   let endedEarly: Track['endedEarly']
   const run = async (step: 1 | -1): Promise<TrackedFrame[]> => {
@@ -194,7 +199,8 @@ export async function loadDetector(
   const { model = 'heavy', delegate = 'GPU', on, signal } = options
   refuseUsageReports()
   const { FilesetResolver, PoseLandmarker } = await import('@mediapipe/tasks-vision')
-  const res = await fetch(`${base}/pose_landmarker_${model}.task`, { signal })
+  // named .wasm because the host of the Claude page may refuse to serve a file type it does not know
+  const res = await fetch(`${base}/pose_landmarker_${model}.wasm`, { signal })
   if (!res.ok || !res.body) throw new Error(`The body tracker didn't load (${res.status}).`)
   const of = Number(res.headers.get('content-length')) || 0
   const chunks: Uint8Array[] = []

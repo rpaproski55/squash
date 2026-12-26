@@ -4,16 +4,17 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Swing review check</title>
-    <meta name="claude:search" content="A plain test page that times body tracking on a phone. You pick a video of a squash shot, stop where the ball is hit, tap the player, and it lists how long each step took." />
+    <meta name="claude:search" content="A plain test page for reviewing a squash swing from a video. You pick a video, stop where the ball is hit and tap the player. It can time body tracking on the phone, or build a mannequin replay of the swing beside the video for you to judge." />
   </head>
   <body>
     <main>
       <h1>Swing review check</h1>
-      <p>This times the body tracker on this phone. The video stays on the phone; only the timings are saved.</p>
+      <p>Two checks. <strong>Time this phone</strong> comes first, once. <strong>Review this shot</strong> then runs the automatic review on a swing.</p>
+      <p>The video stays on the phone and is never saved. A review sends still pictures from it to Claude on your plan. Marks and numbers are saved to this private page.</p>
       <ol id="steps">
         <li>Choose a clip with one of your shots in it.</li>
         <li>Stop where you hit the ball, then tap yourself.</li>
-        <li>Press Start. Keep this page open and touch the screen now and then so it stays awake.</li>
+        <li>Pick a check. Keep this page open and touch the screen now and then so it stays awake.</li>
       </ol>
       <label class="file" for="clip">Choose a clip<input id="clip" type="file" accept="video/*" /></label>
       <section id="pick" hidden>
@@ -22,10 +23,16 @@
         <div class="row">
           <button id="back">Back a frame</button>
           <button id="forward">Forward a frame</button>
-          <button id="start" class="primary" disabled>Start</button>
         </div>
+        <div class="row">
+          <button id="start" class="primary" disabled>Time this phone</button>
+          <button id="review" disabled>Review this shot</button>
+          <label>Your height in cm <input id="height" type="number" inputmode="numeric" min="100" max="230" /></label>
+        </div>
+        <p class="note">Height is only used to size the figure.</p>
       </section>
       <p id="status" role="status"></p>
+      <section id="bar"></section>
       <table id="results" hidden><tbody></tbody></table>
     </main>
     <script type="module" src="./main.ts"></script>

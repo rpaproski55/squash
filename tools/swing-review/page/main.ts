@@ -2,17 +2,23 @@
 import '../../../src/styles.css'
 import './page.css'
 import type { Vec2 } from '../../../src/anim/types'
+import type { Sample } from '../../../src/review/claudeReader'
+import { openFrames } from '../../../src/review/frames'
+import { openBar } from './bar'
 import { runTiming } from './timing'
 
 interface Limits { images?: { maxCount: number; maxInputBytes: number; mediaTypes: string[] }; modelTiers?: string[] }
-interface Db { doc: (path: string) => { set: (value: object) => Promise<unknown> } }
-interface Claude { use(name: 'db'): Promise<Db | null>; use(name: 'sample'): Promise<{ limits: () => Promise<Limits> } | null> }
+interface Doc { set: (value: object) => Promise<unknown>; get: () => Promise<{ exists: boolean; data: () => unknown }> }
+interface Db { doc: (path: string) => Doc }
+interface Claude { use(name: 'db'): Promise<Db | null>; use(name: 'sample'): Promise<(Omit<Sample, 'limits'> & { limits: () => Promise<Limits> }) | null> }
 const claude = (window as unknown as { claude?: Claude }).claude
 
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 const video = el<HTMLVideoElement>('video')
 const scrub = el<HTMLInputElement>('scrub')
 const start = el<HTMLButtonElement>('start')
+const reviewButton = el<HTMLButtonElement>('review')
+const height = el<HTMLInputElement>('height')
 const ring = el('ring')
 const status = el('status')
 const say = (text: string) => { status.textContent = text }
@@ -35,30 +41,46 @@ function report(name: string, value: string | number) {
   save('running')
 }
 
+let sample: Awaited<ReturnType<typeof readSample>> = null
+let maxImages = 0
+const readSample = async () => (await claude?.use('sample').catch(() => null)) ?? null
 async function limits() {
-  const sample = await claude?.use('sample').catch(() => null)
+  sample = await readSample()
   const found = await sample?.limits().catch(() => null)
+  maxImages = found?.images?.maxCount ?? 0
   report('Images Claude takes at once', found?.images ? found.images.maxCount : 'none')
   if (found?.images) report('Largest image', `${Math.round(found.images.maxInputBytes / 1e6)} MB, ${found.images.mediaTypes.join(', ')}`)
   if (found?.modelTiers) report('Model tiers', found.modelTiers.join(', '))
 }
 void (async () => {
   db = (await claude?.use('db').catch(() => null)) ?? null
+  const player = await db?.doc('settings/player').get().catch(() => null)
+  if (player?.exists && !height.value) height.value = String((player.data() as { heightCm: number }).heightCm)
   await limits()
+  ready()
 })()
 
 let tap: Vec2 | null = null
 const untap = () => {
   tap = null
   ring.hidden = true
-  start.disabled = true
+  ready()
 }
+const heightCm = () => Number(height.value)
+function ready() {
+  start.disabled = !tap
+  reviewButton.disabled = !(tap && maxImages && heightCm() >= 100 && heightCm() <= 230)
+}
+height.addEventListener('input', ready)
 
 el<HTMLInputElement>('clip').addEventListener('change', (e) => {
   const file = (e.target as HTMLInputElement).files?.[0]
   if (!file) return
   if (video.src) URL.revokeObjectURL(video.src)
   untap()
+  closeBar?.()
+  closeBar = null
+  el('stage').hidden = false
   say('')
   video.src = URL.createObjectURL(file)
   el('pick').hidden = false
@@ -85,10 +107,38 @@ el('stage').addEventListener('click', (e) => {
   ring.style.left = `${x * 100}%`
   ring.style.top = `${y * 100}%`
   ring.hidden = false
-  start.disabled = false
+  ready()
 })
 
 let running = false
+let closeBar: (() => void) | null = null
+reviewButton.addEventListener('click', async () => {
+  if (!tap || !sample || running) return
+  running = true
+  const id = new Date().toISOString().replace(/[:.]/g, '-')
+  const docs: Record<string, object> = {}
+  const keep = (collection: string, fields: object) => {
+    docs[collection] = { ...docs[collection], ...fields }
+    // undefined is not JSON
+    const doc = JSON.parse(JSON.stringify(docs[collection])) as object
+    saving = saving.then(() => db?.doc(`${collection}/${id}`).set(doc)).catch(() => say("That didn't save. Take a screenshot before you go on."))
+  }
+  void db?.doc('settings/player').set({ heightCm: heightCm() }).catch(() => {})
+  start.disabled = reviewButton.disabled = true
+  const [tapTime, at] = [video.currentTime, tap]
+  try {
+    say('Reading every frame around the shot. This takes about 15 seconds.')
+    const src = await openFrames(video, tapTime, new AbortController().signal)
+    say('')
+    closeBar?.()
+    closeBar = openBar(el('bar'), { id, url: video.src, src, tapTime, tap: at, heightCm: heightCm(), sample: sample as Sample, maxImages, save: keep })
+    el('stage').classList.add('small')
+  } catch (e) {
+    say(e instanceof Error ? e.message : 'Something went wrong.')
+  } finally {
+    running = false
+  }
+})
 start.addEventListener('click', async () => {
   if (!tap || running) return
   running = true

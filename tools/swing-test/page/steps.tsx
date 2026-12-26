@@ -136,17 +136,17 @@ function Controls({ video, target, frames, playing, seek, children }: {
 }
 
 /** The camera was solved for this frame shape, so both boxes use it. */
-const aspectOf = (swing: SwingDoc) => swing.aspect
+const aspectOf = (swing: Pick<SwingDoc, 'aspect'>) => swing.aspect
 
-const timelineOf = (swing: SwingDoc): Timeline => ({ frameTimes: swing.frameTimes, offset: swing.offset })
+const timelineOf = (swing: Timeline): Timeline => ({ frameTimes: swing.frameTimes, offset: swing.offset })
 
 /** Step 3: the owner's five positions. No replay and nothing of Claude's timing is shown. */
-export function MarkStep({ url, swing, onDone }: { url: string; swing: SwingDoc; onDone: (p: Judgement['positions']) => Promise<unknown> }) {
+export function MarkStep({ url, swing, keys = KEY_POSITIONS, onDone }: { url: string; swing: Pick<SwingDoc, 'frameTimes' | 'offset' | 'aspect'>; keys?: readonly KeyPosition[]; onDone: (p: Judgement['positions']) => Promise<unknown> }) {
   const [video, setVideo] = useState<HTMLVideoElement | null>(null)
   const line = useMemo(() => timelineOf(swing), [swing])
   const { frame, target, playing, seek } = useFrameVideo(video, line, 0)
   const [positions, setPositions] = useState<NonNullable<Judgement['positions']>>({})
-  const done = KEY_POSITIONS.every((k) => positions[k] !== undefined)
+  const done = keys.every((k) => positions[k] !== undefined)
   return (
     <>
       <p>Find each of these moments in your video and set it. Your answers are final once you lock them in.</p>
@@ -154,14 +154,14 @@ export function MarkStep({ url, swing, onDone }: { url: string; swing: SwingDoc;
         <VideoBox url={url} aspect={aspectOf(swing)} onVideo={setVideo} />
       </div>
       <Controls video={video} target={target} frames={swing.frameTimes.length} playing={playing} seek={seek} />
-      {KEY_POSITIONS.map((k) => (
+      {keys.map((k) => (
         <div className="row" key={k}>
           <button aria-pressed={positions[k] !== undefined} onClick={() => setPositions({ ...positions, [k]: frame })}>Set {POSITION_NAMES[k][0]} here</button>
           {positions[k] !== undefined && <button onClick={() => seek(positions[k]!)}>Show</button>}
           <span className="note">{POSITION_NAMES[k][1]}</span>
         </div>
       ))}
-      <button className="primary" disabled={!done} onClick={() => onDone(positions)}>Lock in my five</button>
+      <button className="primary" disabled={!done} onClick={() => onDone(positions)}>Lock in my {keys.length === 5 ? 'five' : 'three'}</button>
     </>
   )
 }
@@ -243,10 +243,10 @@ function SideBySide({ url, swing, children }: { url: string; swing: SwingDoc; ch
   )
 }
 
-function Chips({ current, onPick, done }: { current: KeyPosition | null; onPick: (k: KeyPosition) => void; done?: (k: KeyPosition) => boolean }) {
+function Chips({ keys, current, onPick, done }: { keys: readonly KeyPosition[]; current: KeyPosition | null; onPick: (k: KeyPosition) => void; done?: (k: KeyPosition) => boolean }) {
   return (
     <div className="row">
-      {KEY_POSITIONS.map((k) => (
+      {keys.map((k) => (
         <button key={k} aria-pressed={current === k} onClick={() => onPick(k)}>
           {POSITION_NAMES[k][0]}
           {done?.(k) ? ' ✓' : ''}
@@ -256,14 +256,14 @@ function Chips({ current, onPick, done }: { current: KeyPosition | null; onPick:
   )
 }
 
-export function WatchStep({ url, swing, onAnswer }: { url: string; swing: SwingDoc; onAnswer: (isMine: MineAnswer, note: string) => Promise<unknown> }) {
+export function WatchStep({ url, swing, keys = KEY_POSITIONS, onAnswer }: { url: string; swing: SwingDoc; keys?: readonly KeyPosition[]; onAnswer: (isMine: MineAnswer, note: string) => Promise<unknown> }) {
   const [note, setNote] = useState('')
   const [current, setCurrent] = useState<KeyPosition | null>(null)
   return (
     <SideBySide url={url} swing={swing}>
       {(seekTo) => (
         <>
-          <Chips current={current} onPick={(k) => { setCurrent(k); seekTo(k) }} />
+          <Chips keys={keys} current={current} onPick={(k) => { setCurrent(k); seekTo(k) }} />
           <div className="card">
             <h2>Is that your swing?</h2>
             <textarea rows={2} placeholder="Note (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
@@ -279,7 +279,7 @@ export function WatchStep({ url, swing, onAnswer }: { url: string; swing: SwingD
   )
 }
 
-export function CheckStep({ url, swing, onDone }: { url: string; swing: SwingDoc; onDone: (wrong: NonNullable<Judgement['wrong']>) => Promise<unknown> }) {
+export function CheckStep({ url, swing, keys = KEY_POSITIONS, onDone }: { url: string; swing: SwingDoc; keys?: readonly KeyPosition[]; onDone: (wrong: NonNullable<Judgement['wrong']>) => Promise<unknown> }) {
   const [wrong, setWrong] = useState<NonNullable<Judgement['wrong']>>({})
   const [current, setCurrent] = useState<KeyPosition | null>(null)
   const solid = current ? PARTS.filter((p) => !unsureAt(swing.sure, swing.events[current].t).has(p)) : []
@@ -294,8 +294,8 @@ export function CheckStep({ url, swing, onDone }: { url: string; swing: SwingDoc
         <>
           <div className="card">
             <h2>Check the solid parts</h2>
-            <p>Go through all five. Tap any solid part that is clearly wrong, or "Nothing wrong".</p>
-            <Chips current={current} onPick={(k) => { setCurrent(k); seekTo(k) }} done={(k) => wrong[k] !== undefined} />
+            <p>Go through all {keys.length === 5 ? 'five' : 'three'}. Tap any solid part that is clearly wrong, or "Nothing wrong".</p>
+            <Chips keys={keys} current={current} onPick={(k) => { setCurrent(k); seekTo(k) }} done={(k) => wrong[k] !== undefined} />
             {current && (
               <div className="row">
                 {solid.map((p) => (
@@ -304,7 +304,7 @@ export function CheckStep({ url, swing, onDone }: { url: string; swing: SwingDoc
                 <button aria-pressed={wrong[current]?.length === 0} onClick={() => setWrong({ ...wrong, [current]: [] })}>Nothing wrong</button>
               </div>
             )}
-            <button className="primary" disabled={!KEY_POSITIONS.every((k) => wrong[k] !== undefined)} onClick={() => onDone(wrong)}>Finish</button>
+            <button className="primary" disabled={!keys.every((k) => wrong[k] !== undefined)} onClick={() => onDone(wrong)}>Finish</button>
           </div>
         </>
       )}
