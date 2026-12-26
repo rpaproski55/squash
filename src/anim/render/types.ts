@@ -21,6 +21,10 @@ export interface FrameState {
   fade?: number
   /** Reduced motion: marks appear without the ring or the pop. */
   reduced?: boolean
+  /** Parts of the first figure that are not certain: drawn faded. */
+  unsure?: ReadonlySet<'head' | 'torso' | 'legs' | 'offArm' | 'hitArm' | 'racquet'>
+  /** The string-bed angle is unknown: the ring is dashed and has no strings fill. */
+  faceUnknown?: boolean
 }
 
 export interface StageRenderer {
