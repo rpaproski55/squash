@@ -14,7 +14,7 @@ const CONFIDENCE = { high: 'Sure', medium: 'Fairly sure', low: 'A guess' } as co
 const RATINGS: [PointRating, string][] = [['right', 'Right'], ['partly', 'Partly'], ['wrong', 'Wrong']]
 const MINE: [MineAnswer, string][] = [['yes', 'Yes'], ['partly', 'Partly'], ['no', 'No']]
 const NO_REPLAY = {
-  lost: "I couldn't follow your body through this swing, so there's no replay. The points below come from still pictures.",
+  lost: "I couldn't follow you through the hit, so there's no replay. The points below come from still pictures.",
   court: "I couldn't place the court, so there's no replay.",
   joints: "I couldn't mark your body well enough, so there's no replay.",
   fit: "The replay couldn't be built for this swing.",
@@ -55,7 +55,9 @@ function Review({ review, onLog }: { review: SwingReview; onLog: (drillId: strin
   const [at, setAt] = useState({ frame: moments.contact.frame })
   const end = frameTimes[moments.contact.frame] + AFTER
   const last = frameTimes.findLastIndex((t) => t <= end)
-  const range: [number, number] = [0, Math.max(last, moments.follow.frame)]
+  // the mannequin stops where the player was last followed
+  const drawn = swing ? frameTimes.findLastIndex((t) => t - swing.contactTime <= swing.sure[swing.sure.length - 1].t + 1e-6) : last
+  const range: [number, number] = [0, swing ? Math.min(drawn, Math.max(last, moments.follow.frame)) : Math.max(last, moments.follow.frame)]
   const [main, ...others] = coaching?.points ?? []
   const card = (p: CoachPoint, first: boolean) => (
     <Point key={p.id} point={p} main={first} rating={review.ratings[p.id]} onRate={(r) => void rateSwing(id, { rating: [p.id, r] })} onSee={() => { setAt({ frame: p.frame }); window.scrollTo({ top: 0, behavior: 'smooth' }) }} onLog={onLog} />

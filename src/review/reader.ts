@@ -15,7 +15,7 @@ export interface Coaching {
   cannotTell: PointId[]
 }
 
-export interface CourtCtx { regions: Region[]; width: number; height: number }
+export interface CourtCtx { regions: Region[]; width: number; height: number; /** Points that were left out, and why, are added here. */ dropped?: string[] }
 export interface MomentCtx { frames: number[]; tapped: number; fps: number }
 export interface JointCtx { frames: number[] }
 export interface CoachCtx {

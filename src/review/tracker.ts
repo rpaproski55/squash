@@ -11,6 +11,8 @@ export interface Track {
   frames: TrackedFrame[]
   bodyPx: number
   endedEarly?: { side: 'before' | 'after'; frame: number; why: 'crossed' | 'lost' }
+  /** Where it stopped on each side, and by which rule, for a look back. */
+  stops?: Partial<Record<'before' | 'after', { frame: number; rule: 'gone' | 'crowd' | 'clothes' | 'legs' }>>
 }
 /** One person found in a crop: landmarks 0..1 of the crop. */
 export interface Found { at: Vec2[]; visibility: number[] }
@@ -41,6 +43,10 @@ export const TRACK = {
   /** A torso smaller than this share of the player's usual one is behind them: it cannot hide them.
    *  Their usual one, because bending over shortens it for a moment. */
   behind: 0.9,
+  /** So is someone whose feet are this much higher in the picture, body heights. */
+  feetBehind: 0.12,
+  /** A torso this much smaller than the player's usual one is somebody else. Bending over takes off less. */
+  tooSmall: 0.55,
   /** Two poses this near are the same person found twice, body heights. */
   twin: 0.08,
   colour: 18,
@@ -72,14 +78,14 @@ export class NotFoundError extends Error {
 const mid = (a: Vec2, b: Vec2): Vec2 => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
 const dist = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1])
 
-interface Person { px: Vec2[]; visibility: number[]; torso: Vec2; torsoPx: number }
+interface Person { px: Vec2[]; visibility: number[]; torso: Vec2; torsoPx: number; feetY: number }
 
 function people(found: Found[], sq: Square): Person[] {
   return found.map(({ at, visibility }) => {
     const px = at.map(([x, y]): Vec2 => [sq.x + x * sq.size, sq.y + y * sq.size])
     const shoulders = mid(px[LM.shoulderL], px[LM.shoulderR])
     const hips = mid(px[LM.hipL], px[LM.hipR])
-    return { px, visibility, torso: mid(shoulders, hips), torsoPx: dist(shoulders, hips) }
+    return { px, visibility, torso: mid(shoulders, hips), torsoPx: dist(shoulders, hips), feetY: Math.max(px[LM.ankleL][1], px[LM.ankleR][1]) }
   })
 }
 
@@ -137,10 +143,11 @@ export async function follow(
   const crowded = (found: Person[], me: Person, body: number) =>
     found.some((p) => {
       const gap = dist(p.torso, me.torso)
-      return p !== me && gap < TRACK.crowd * body && gap > TRACK.twin * body && p.torsoPx > (TRACK.behind * body) / TRACK.bodyPerTorso
+      return p !== me && gap < TRACK.crowd * body && gap > TRACK.twin * body && p.torsoPx > (TRACK.behind * body) / TRACK.bodyPerTorso && p.feetY > me.feetY - TRACK.feetBehind * body
     })
 
   let endedEarly: Track['endedEarly']
+  const stops: NonNullable<Track['stops']> = {}
   const run = async (step: 1 | -1): Promise<TrackedFrame[]> => {
     const out: TrackedFrame[] = []
     let at = start.torso
@@ -149,7 +156,8 @@ export async function follow(
     let lost = 0
     let odd = 0
     let blind = 0
-    const end = (frame: number, why: 'crossed' | 'lost') => {
+    const end = (frame: number, why: 'crossed' | 'lost', rule: 'gone' | 'crowd' | 'clothes' | 'legs') => {
+      stops[step === 1 ? 'after' : 'before'] = { frame, rule }
       // the swing's own start matters more to the player than its tail
       if (!endedEarly || step === -1) endedEarly = { side: step === 1 ? 'after' : 'before', frame, why }
       return out
@@ -158,22 +166,22 @@ export async function follow(
       const expected: Vec2 = [at[0] + velocity[0], at[1] + velocity[1]]
       const { picture, found } = await look(frame, square(expected, TRACK.half * body))
       const me = found.length ? found.reduce((a, b) => (dist(b.torso, expected) < dist(a.torso, expected) ? b : a)) : null
-      if (!me || dist(me.torso, expected) > TRACK.reach * body) {
+      if (!me || dist(me.torso, expected) > TRACK.reach * body || me.torsoPx < (TRACK.tooSmall * body) / TRACK.bodyPerTorso) {
         at = expected
-        if (++lost >= TRACK.lostFrames) return end(frame - step * (lost - 1), 'lost')
+        if (++lost >= TRACK.lostFrames) return end(frame - step * (lost - 1), 'lost', 'gone')
         continue
       }
-      if (crowded(found, me, body)) return end(frame, 'crossed')
+      if (crowded(found, me, body)) return end(frame, 'crossed', 'crowd')
       odd = colourGap(clothes(picture, me), wearing) > TRACK.colour ? odd + 1 : 0
       out.push(kept(frame, me))
       if (odd >= TRACK.colourFrames) {
         out.splice(-odd)
-        return end(frame - step * (odd - 1), 'crossed')
+        return end(frame - step * (odd - 1), 'crossed', 'clothes')
       }
       blind = legsSeen(me) < TRACK.legs ? blind + 1 : 0
       if (blind >= TRACK.legsFrames) {
         out.splice(-blind)
-        return end(frame - step * (blind - 1), 'lost')
+        return end(frame - step * (blind - 1), 'lost', 'legs')
       }
       // after a lost spell `at` is only a guess, so the speed is left alone
       const seen: Vec2 = lost ? velocity : [me.torso[0] - at[0], me.torso[1] - at[1]]
@@ -192,7 +200,7 @@ export async function follow(
   return {
     frames: [...before.reverse(), kept(tapFrame, start), ...after],
     bodyPx: startBody,
-    ...(endedEarly && { endedEarly }),
+    ...(endedEarly && { endedEarly, stops }),
   }
 }
 
@@ -203,19 +211,21 @@ export function standIn(tap: Vec2, tapFrame: number, height: number): Track {
 
 /** The track must reach this far either side of contact, or there is nothing to review. */
 export const REACH_S = 0.35
+/** Less will do after it: a cut-off finish still shows the backswing and the hit. */
+export const REACH_AFTER_S = 0.1
 export function reachesContact(track: Track, frameTimes: number[], contact: number): boolean {
   const first = frameTimes[track.frames[0].frame]
   const last = frameTimes[track.frames[track.frames.length - 1].frame]
   const t = frameTimes[contact]
-  return t - first >= REACH_S - 1e-3 && last - t >= REACH_S - 1e-3
+  return t - first >= REACH_S - 1e-3 && last - t >= REACH_AFTER_S - 1e-3
 }
 
 /** Throws, saying how far the track got, unless it reaches far enough either side of contact. */
 export function needContact(track: Track, frameTimes: number[], contact: number) {
   if (reachesContact(track, frameTimes, contact)) return
-  const { frames, endedEarly } = track
+  const { frames } = track
   // gone at once in both directions: a mark on the wall taken for a person
-  throw new NotFoundError(frames.length < 3 ? 'nobody' : 'short', { contact, from: frames[0].frame, to: frames[frames.length - 1].frame, endedEarly })
+  throw new NotFoundError(frames.length < 3 ? 'nobody' : 'short', { contact, from: frames[0].frame, to: frames[frames.length - 1].frame, stops: track.stops })
 }
 
 /**

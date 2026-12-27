@@ -3,8 +3,10 @@
  * makeProjector, so the replay camera and the solver cannot disagree.
  */
 import { makeProjector } from '../anim/camera'
-import type { Camera, Vec3 } from '../anim/types'
+import type { Camera, Vec2, Vec3 } from '../anim/types'
 import { RAD, V } from '../anim/vec'
+import { BODY } from '../anim/figure/body'
+import { castToPlane } from './cast'
 import { COURT_POINTS } from './courtPoints'
 import { solve } from './lsq'
 import type { Angle, CourtMark } from './types'
@@ -77,4 +79,68 @@ export function calibrate(court: CourtMark[], angle: Angle, w: number, h: number
     return q.depth <= 0.05 ? 1e6 : (Math.hypot(q.x - c.x, q.y - c.y) * 1920) / w
   })
   return { camera, errorPx: median(errors) }
+}
+
+/** The player in one frame: both ankles, and how tall they look, pixels. */
+export interface Standing { feet: Vec2[]; tall: number }
+
+/**
+ * Where a phone usually is: low, just behind the back wall, tilted up a little,
+ * on the wide lens (the clips so far read 95 degrees). [usual, give or take],
+ * in cameraFrom's order. Yaw is on top of turning towards the middle.
+ */
+const USUAL: [number, number][] = [[3.2, 2], [10.8, 0.8], [0.9, 0.5], [0, 10], [5, 7], [0, 2], [88, 12]]
+const YAW = 3
+const FOV = 6
+/** A phone this far to the side is turned this much back towards the middle, degrees a metre. */
+const TURN = 11
+/** Tried from the middle and from both corners, on the wide lens and the usual one. */
+const STARTS = [3.2, 0.6, 5.8].flatMap((x) => [[x, 92], [x, 62]])
+/** Court points are read about this well, pixels in a frame 1920 wide. */
+const POINT_PX = 12
+/** Feet are seldom further apart than this, metres. */
+const STRIDE = 1.1
+/** How tall the player looks is known to about this share. */
+const TALL = 0.15
+/** Past this many times its usual error a point counts for little: one bad reading cannot steer the camera. */
+const turned = (x: number) => (USUAL[0][0] - x) * TURN
+const damped = (r: number) => Math.sign(r) * Math.sqrt(Math.log1p(r * r))
+
+/**
+ * A likely camera when the court could not be read well enough for a measured
+ * one. It stands where phones usually do, then moves to suit whatever points
+ * there are and to make the player their own height, on the court. Good enough
+ * to show the body from the clip's angle, never to measure on the floor.
+ */
+export function guessCamera(court: CourtMark[], seen: Standing[], heightM: number, w: number, h: number): Camera {
+  const unit = (POINT_PX * w) / 1920
+  const inside = (p: number[]) => [clamp(p[0], -1, 7.4), clamp(p[1], 9.9, 16), clamp(p[2], 0.3, 4), clamp(p[3], -50, 50), clamp(p[4], -40, 20), p[5], clamp(p[6], 40, 110)]
+  const residuals = (p: number[]) => {
+    const P = makeProjector(cameraFrom(inside(p)), w, h)
+    const out = p.map((v, i) => (v - USUAL[i][0] - (i === YAW ? turned(p[0]) : 0)) / USUAL[i][1])
+    for (const c of court) {
+      const q = P.project(COURT_POINTS[c.point])
+      out.push(damped((q.x - c.x) / unit), damped((q.y - c.y) / unit))
+    }
+    const share = 2 / Math.sqrt(seen.length)
+    for (const { feet, tall } of seen) {
+      const [l, r] = feet.map((foot) => castToPlane(P, foot, w, h, BODY.ankle))
+      // above the horizon: nowhere on the floor
+      if (!l || !r) {
+        out.push(20 * share, 0, 0, 0)
+        continue
+      }
+      const [x, y] = [(l[0] + r[0]) / 2, (l[1] + r[1]) / 2]
+      const looks = P.project([x, y, heightM / 2]).scale * heightM
+      out.push(
+        (clamp(Math.log(looks / tall), -3, 3) / TALL) * share,
+        (over(x, 0.2, 6.2) / 0.3) * share,
+        (over(y, 0.5, 9.6) / 0.3) * share,
+        (over(Math.hypot(l[0] - r[0], l[1] - r[1]), 0, STRIDE) / 0.15) * share,
+      )
+    }
+    return out
+  }
+  const best = STARTS.map(([x, fov]) => solve(residuals, USUAL.map(([v], i) => (i === 0 ? x : i === YAW ? turned(x) : i === FOV ? fov : v)), 100)).reduce((a, b) => (b.cost < a.cost ? b : a))
+  return cameraFrom(inside(best.p))
 }

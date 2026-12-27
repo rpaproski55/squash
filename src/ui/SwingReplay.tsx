@@ -105,7 +105,7 @@ export function SwingReplay({ file, frameTimes, aspect, swing, range: [from, to]
           <div className="reason-list">
             {VIEWS.map((v) => <button key={v} className={`pick ${view === v ? 'on' : ''}`} aria-pressed={view === v} onClick={() => setView(v)}>{v}</button>)}
           </div>
-          <p className="faint">Faded = not sure.</p>
+          <p className="faint">Faded = not sure.{swing.quality.courtErrorPx === null && " I couldn't read enough court lines, so where you stand on court is a guess."}</p>
         </div>
       )}
     </section>

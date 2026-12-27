@@ -30,8 +30,9 @@ Design, Planning, Build, Review. Mapped from `docs/PRODUCT_BRIEF.md`:
   step 1's bar as a gate: ship something that gives an output, then refine.
   A first version of steps 2 to 4 is built (`build-notes.md`, "First version in
   the app"): pick, tap, review, rate, top point on Today, saved in the page.
-  **Next:** the owner reviews a swing on their phone; faults are read from the
-  page's `swingLogs`. **Left out so far:** habits and "film it again", the
+  The first two phone reviews had no replay (2026-12-27); now there is one even
+  when the court lines cannot be read, see build-notes. **Next:** the owner tries
+  the same clips again; faults are read from the page's `swingLogs`. **Left out so far:** habits and "film it again", the
   Progress card, the cue in the drill sheet, moving a moment by hand, backhand.
 - **video-coaching**: spec approved 2026-12-04, then amended the same day:
   match logging, the level-change suggestion and the Levels tab are hidden

@@ -3,10 +3,10 @@
  * picks up where a lost connection or a usage limit stopped it.
  */
 import type { PointId } from '../content/swingPoints'
-import { calibrate, passesCameraGate } from '../swing/calibrate'
+import { calibrate, guessCamera, passesCameraGate, type Standing } from '../swing/calibrate'
 import { pickFrames } from '../swing/plan'
 import { unsureAt } from '../swing/sure'
-import { PARTS, type ClipInfo, type CourtMark, type Events, type FrameMarks, type KeyPosition, type Part, type Swing } from '../swing/types'
+import { JOINTS, PARTS, type ClipInfo, type CourtMark, type Events, type FrameMarks, type KeyPosition, type Part, type Swing } from '../swing/types'
 import type { Camera, Vec2 } from '../anim/types'
 import { combine } from './combine'
 import { fpsOf, type FrameSource, nearestFrame } from './frames'
@@ -17,7 +17,7 @@ import { atFps, codeMoments, settle, toEvents, type CodeMoments, type Moments } 
 import type { CoachCtx, Coaching, Reader } from './reader'
 import { enforce } from './rules'
 import { BadReplyError } from './validate'
-import { follow, needContact, NotFoundError, standIn, type Detect, type Track } from './tracker'
+import { follow, LM, needContact, NotFoundError, standIn, TRACK, type Detect, type Track } from './tracker'
 
 /** The replay covers this much around contact. The rest of the track times the way back to the T. */
 export const REPLAY = { before: 1.3, after: 1.2 } as const
@@ -46,11 +46,17 @@ export interface ReviewResult {
   track: Track
   /** Null when there is no replay; `noReplay` says why. */
   swing: Swing | null
-  /** Why there is no replay. `lost`: the player could not be followed. `joints`: Claude's marks could not be used. */
+  /** Why there is no replay. `lost`: the player could not be followed. `court` and `joints` are only on older reviews. */
   noReplay?: 'lost' | 'court' | 'joints' | 'fit'
   /** Numbers on how the player was lost, for a look back. */
   lost?: { why: string; seen: object }
   court: CourtMark[]
+  /** The camera is a likely one: the court could not be read well enough to measure it. */
+  courtGuessed: boolean
+  /** What was left out of Claude's court readings, for a look back. */
+  courtDropped: string[]
+  /** Claude's marks could not be used: the mannequin is from this device's tracker alone. */
+  trackerOnly: boolean
   code: CodeMoments
   moments: Moments
   metrics: Metrics
@@ -92,12 +98,32 @@ function cameraFrom(court: CourtMark[], src: FrameSource): Camera | null {
   }
 }
 
+/** The player's feet and height where both ankles show, for a camera that has to be guessed. */
+const STANDINGS = 12
+const ANKLE_SEEN = 0.5
+function standings(track: Track): Standing[] {
+  const mid = (a: Vec2, b: Vec2): Vec2 => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
+  const clear = track.frames.filter((f) => Math.min(f.visibility[LM.ankleL], f.visibility[LM.ankleR]) >= ANKLE_SEEN)
+  const step = Math.max(1, clear.length / STANDINGS)
+  return Array.from({ length: Math.min(STANDINGS, clear.length) }, (_, i) => clear[Math.floor(i * step)]).map(({ px }) => {
+    const [s, h] = [mid(px[LM.shoulderL], px[LM.shoulderR]), mid(px[LM.hipL], px[LM.hipR])]
+    return { feet: [px[LM.ankleL], px[LM.ankleR]], tall: TRACK.bodyPerTorso * Math.hypot(s[0] - h[0], s[1] - h[1]) }
+  })
+}
+
+/** Claude saw nothing here: the tracker's joints stand alone. */
+const unmarked = (frame: number): FrameMarks => ({ frame, joints: Object.fromEntries(JOINTS.map((j) => [j, { seen: 'hidden' }])) as FrameMarks['joints'] })
+
+/** Both readings together, the first one's where they share a point. */
+const together = (a: CourtMark[], b: CourtMark[]) => [...a, ...b.filter((m) => !a.some((k) => k.point === m.point))]
+
 export function createReview(input: ReviewInput) {
   const { id, src, detect, reader, heightCm, fit = fitInWorker } = input
   const { frameTimes } = src
   const fps = fpsOf(frameTimes)
   const tapped = nearestFrame(frameTimes, input.tapTime)
   const kept = new Map<string, unknown>()
+  const courtDropped: string[] = []
   const once = async <T>(key: string, make: () => Promise<T>): Promise<T> => {
     if (!kept.has(key)) kept.set(key, await make())
     return kept.get(key) as T
@@ -112,8 +138,19 @@ export function createReview(input: ReviewInput) {
     // asked first, so Claude reads the court while this device follows the player
     const view = input.court ? null : await once('view', () => courtImages(src, tapped))
     live()
-    const courtRead = once('court', async () =>
-      input.court ?? (await reader.court(view!.images, { regions: view!.regions, width: src.width, height: src.height }).catch(orElse<CourtMark[]>([]))))
+    const readCourt = (v: NonNullable<typeof view>) =>
+      reader.court(v.images, { regions: v.regions, width: src.width, height: src.height, dropped: courtDropped }).catch((e: unknown) => {
+        if (e instanceof BadReplyError) courtDropped.push(e.message)
+        return orElse<CourtMark[]>([])(e)
+      })
+    const courtRead = once('court', async () => {
+      if (input.court) return input.court
+      const one = await once('court-1', () => readCourt(view!))
+      if (cameraFrom(one, src)) return one
+      // once more on another frame: the phone is still, and the players have moved off what they hid
+      const two = await once('court-2', async () => readCourt(await courtImages(src, tapped > frameTimes.length / 2 ? 0 : frameTimes.length - 1)))
+      return [two, together(one, two)].find((marks) => cameraFrom(marks, src)) ?? together(one, two)
+    })
     // its failure is dealt with below, with the other reading's
     courtRead.catch(() => {})
 
@@ -159,9 +196,10 @@ export function createReview(input: ReviewInput) {
 
     let claude: FrameMarks[] = []
     let swing: Swing | null = null
-    let noReplay: ReviewResult['noReplay'] = lost ? 'lost' : camera ? undefined : 'court'
+    let noReplay: ReviewResult['noReplay'] = lost ? 'lost' : undefined
     // nothing contradicts the arm when it was not followed; without a replay every point is a guess anyway
     let armAgrees = true
+    let trackerOnly = false
     on({ step: 'building' })
     if (events && !lost) {
       // Claude marks only what the replay will show, and never past where the player was lost
@@ -171,25 +209,22 @@ export function createReview(input: ReviewInput) {
         after: Math.min(REPLAY.after, frameTimes[track.frames[track.frames.length - 1].frame] - t),
       })
       const crops = planned.map((f) => cropFor(track, f))
-      // without a court there is no replay, so only contact is needed
-      const wanted = camera ? crops : crops.filter((c) => c.frame === contact)
       claude = await once('joints', async () => {
         const images: Blob[] = []
-        for (const c of wanted) images.push(await cropImage(src, c, true))
-        return reader.joints(images, { frames: wanted.map((c) => c.frame) }).catch(orElse<FrameMarks[]>([]))
+        for (const c of crops) images.push(await cropImage(src, c, true))
+        return reader.joints(images, { frames: crops.map((c) => c.frame) }).catch(orElse<FrameMarks[]>([]))
       })
       live()
-      if (claude.length) {
-        const made = combine({ id, court, events, track, claude, crops, fps, heightCm })
-        armAgrees = made.armAgrees
-        if (camera) {
-          swing = await once('swing', () => fit({ info: clipInfo(id, src, fps), marks: made.marks, height: heightCm / 100 })).catch((e: unknown) => {
-            console.warn('No replay:', e)
-            noReplay = 'fit'
-            return null
-          })
-        }
-      } else noReplay ??= 'joints'
+      trackerOnly = !claude.length
+      const made = combine({ id, court, events, track, claude: trackerOnly ? crops.map((c) => unmarked(c.frame)) : claude, crops, fps, heightCm })
+      // nothing checked the arm
+      armAgrees = made.armAgrees && !trackerOnly
+      const guessed = camera ? undefined : guessCamera(court, standings(track), heightCm / 100, src.width, src.height)
+      swing = await once('swing', () => fit({ info: clipInfo(id, src, fps), marks: made.marks, height: heightCm / 100, guessed })).catch((e: unknown) => {
+        console.warn('No replay:', e)
+        noReplay = 'fit'
+        return null
+      })
       live()
     }
     const metrics = measure({
@@ -209,7 +244,7 @@ export function createReview(input: ReviewInput) {
       coaching = enforce(raw, { sureAt: swing && ((k) => sureParts(swing, k)), armAgrees, metrics, history: input.history ?? [] })
     }
     live()
-    return { track, swing, ...(noReplay && { noReplay }), ...(lost && { lost }), court, code, moments, metrics, coaching, armAgrees }
+    return { track, swing, ...(noReplay && { noReplay }), ...(lost && { lost }), court, courtGuessed: !camera, courtDropped, trackerOnly, code, moments, metrics, coaching, armAgrees }
   }
   return { run }
 }
