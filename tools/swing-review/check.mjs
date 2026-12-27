@@ -4,6 +4,7 @@
  *
  *   node tools/swing-review/check.mjs <clip> <contactSeconds> <x> <y> [screenshot.png]     x and y in video pixels
  *
+ * With MISS=<x>,<y> as well, it taps there first, where nobody is, and then taps again.
  * With ANSWERS=<a dry.mjs run folder> it goes through the review instead, giving the replies kept there.
  */
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs'
@@ -51,20 +52,24 @@ await page.addInitScript((skipSpeed) => {
   window.claude = { use: async (name) => uses[name] ?? null }
 }, !!answers)
 await page.goto(url)
-const openClip = async () => {
+const tapAt = async (px, py) => {
+  const [box, size] = await page.locator('#stage video').evaluate((v) => [v.getBoundingClientRect().toJSON(), [v.videoWidth, v.videoHeight]])
+  await page.locator('#stage').click({ position: { x: (px / size[0]) * box.width, y: (py / size[1]) * box.height } })
+}
+const openClip = async (px, py) => {
   await page.locator('#clip').setInputFiles(clip)
   await page.locator('#scrub').waitFor({ timeout: 30_000 })
   if (shot) await page.screenshot({ path: shot.replace('.png', '-opened.png'), fullPage: true })
   await page.locator('#scrub').evaluate((el, v) => { el.value = v; el.dispatchEvent(new Event('input')) }, at)
   await page.waitForTimeout(500)
-  const [box, size] = await page.locator('video').first().evaluate((v) => [v.getBoundingClientRect().toJSON(), [v.videoWidth, v.videoHeight]])
-  await page.locator('#stage').click({ position: { x: (x / size[0]) * box.width, y: (y / size[1]) * box.height } })
+  await tapAt(px, py)
   await page.locator('#review').waitFor()
 }
 if (answers) {
   // the lighter tracker is close enough here, and twice as fast
   await page.route('**/pose_landmarker_heavy.wasm', (r) => r.continue({ url: r.request().url().replace('heavy', 'full') }))
-  await openClip()
+  const miss = process.env.MISS?.split(',')
+  await openClip(...(miss ?? [x, y]))
   const press = (name) => page.getByRole('button', { name, exact: true }).click()
   await page.locator('#height').fill('180')
   await page.locator('#review').click()
@@ -78,6 +83,17 @@ if (answers) {
     await page.locator('#bar button', { hasText: /^Set / }).nth(n).click()
   }
   await press('Lock in my three')
+  if (miss) {
+    await page.getByRole('button', { name: 'Back to my video' }).waitFor({ timeout: 120_000 })
+    console.log(await page.locator('#bar').innerText())
+    console.log(await page.evaluate(() => Object.values(window.saved).filter((d) => d.why).map((d) => [d.why, JSON.stringify(d.seen)])))
+    if (shot) await page.screenshot({ path: shot.replace('.png', '-miss.png'), fullPage: true })
+    await press('Back to my video')
+    await page.waitForTimeout(500)
+    if (shot) await page.screenshot({ path: shot.replace('.png', '-again.png'), fullPage: true })
+    await tapAt(x, y)
+    await page.locator('#review').click()
+  }
   const next = page.getByRole('button', { name: 'Yes', exact: true }).or(page.getByRole('button', { name: 'Try again' })).or(page.locator('#bar strong', { hasText: 'Saved.' }))
   await next.first().waitFor({ timeout: 900_000 })
   await page.locator('#bar button', { hasText: /contact/i }).first().click().catch(() => {})
@@ -105,7 +121,7 @@ if (shot) await page.screenshot({ path: shot })
 await page.locator('#start').click()
 await page.waitForFunction(() => Object.entries(window.saved).some(([path, d]) => path.startsWith('checks/') && ['done', 'failed'].includes(d.state)), null, { timeout: 900_000, polling: 1000 })
 console.log(JSON.stringify(await page.evaluate(() => window.saved), null, 1))
-await openClip()
+await openClip(x, y)
 if (shot) await page.screenshot({ path: shot.replace('.png', '-tapped.png'), fullPage: true })
 console.log(`Requests to other sites: ${outside.length ? outside.join(', ') : 'none'}. Page errors: ${errors.join('; ') || 'none'}`)
 await browser.close()

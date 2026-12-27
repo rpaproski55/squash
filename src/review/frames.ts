@@ -196,9 +196,10 @@ export async function openFrames(video: HTMLVideoElement, tapTime: number, signa
     filled,
     async grab(frame, square, out) {
       stopped(signal)
-      if (current !== frame) {
+      const want = seekTime(frameTimes, frame)
+      // the video can be moved in between, by showing it again
+      if (current !== frame || Math.abs(video.currentTime - want) > half / 2) {
         current = -1
-        const want = seekTime(frameTimes, frame)
         const got = await seekTo(video, want)
         // once more if the browser showed a neighbour
         if (got !== null && Math.abs(got - frameTimes[frame]) > half) await seekTo(video, want)

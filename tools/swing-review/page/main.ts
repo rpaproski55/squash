@@ -9,7 +9,7 @@ import type { Vec2 } from '../../../src/anim/types'
 import type { Sample } from '../../../src/review/claudeReader'
 import { openFrames } from '../../../src/review/frames'
 import { openFile, wake, type Attempt } from '../../../src/review/openVideo'
-import { openBar } from './bar'
+import { openBar, type BarInput } from './bar'
 import { runTiming } from './timing'
 
 interface Limits { images?: { maxCount: number; maxInputBytes: number; mediaTypes: string[] }; modelTiers?: string[] }
@@ -106,6 +106,18 @@ function ready() {
 height.addEventListener('input', ready)
 
 let file: File | null = null
+/** The moments marked last, for a new tap at the same time of the same clip. */
+let marked: { time: number; marks: BarInput['marked'] } | null = null
+/** From a review that lost the player, back to the clip where it was. */
+function again() {
+  closeBar?.()
+  closeBar = null
+  el('stage').classList.remove('small')
+  el('controls').hidden = false
+  const at = marked?.time ?? video.currentTime
+  go(at)
+  say('Tap yourself again, or slide to another swing.')
+}
 /** Straight from a tap or a choice, with nothing awaited first, or an iPhone will not play it. */
 async function openChosen() {
   if (!file) return
@@ -138,6 +150,7 @@ async function openChosen() {
 el<HTMLInputElement>('clip').addEventListener('change', (e) => {
   file = (e.target as HTMLInputElement).files?.[0] ?? null
   if (!file) return
+  marked = null
   chosen = { type: file.type, megabytes: Math.round(file.size / 1e5) / 10 }
   void openChosen()
 })
@@ -181,7 +194,13 @@ reviewButton.addEventListener('click', async () => {
     const src = await openFrames(video, tapTime, new AbortController().signal)
     say('')
     closeBar?.()
-    closeBar = openBar(el('bar'), { id, url: video.src, src, tapTime, tap: at, heightCm: heightCm(), sample: sample as Sample, maxImages, save: keep })
+    closeBar = openBar(el('bar'), {
+      id, url: video.src, src, tapTime, tap: at, heightCm: heightCm(), sample: sample as Sample, maxImages, save: keep,
+      marked: marked && Math.abs(marked.time - tapTime) < 0.01 ? marked.marks : undefined,
+      onMarked: (marks) => { marked = { time: tapTime, marks } },
+      wake: () => wake(video),
+      again,
+    })
     el('stage').classList.add('small')
     el('controls').hidden = true
   } catch (e) {

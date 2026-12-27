@@ -2,20 +2,22 @@
  * Build step 1's bare page: runs the pipeline on one swing and collects what the
  * automatic bar needs. You mark three moments before anything of the result shows.
  */
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ComponentProps } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { Vec2 } from '../../../src/anim/types'
 import { getSwingPoint } from '../../../src/content/swingPoints'
 import { claudeReader, metricWords, promptVersion, type Sample } from '../../../src/review/claudeReader'
 import type { FrameSource } from '../../../src/review/frames'
 import { createReview, type ReviewResult } from '../../../src/review/run'
-import { loadDetector } from '../../../src/review/tracker'
+import { loadDetector, NotFoundError } from '../../../src/review/tracker'
 import type { KeyPosition, MineAnswer, SwingDoc } from '../../../src/swing/types'
 import { CheckStep, MarkStep, WatchStep } from '../../swing-test/page/steps'
 
 const KEYS: readonly KeyPosition[] = ['backswing', 'contact', 'follow']
 const CONFIDENCE = { high: 'Sure', medium: 'Fairly sure', low: 'A guess' } as const
 const STEPS = { following: 'Following you', reading: 'Reading the swing', building: 'Building your replay' } as const
+
+type Marks = Parameters<ComponentProps<typeof MarkStep>['onDone']>[0]
 
 export interface BarInput {
   id: string
@@ -26,6 +28,13 @@ export interface BarInput {
   heightCm: number
   sample: Sample
   maxImages: number
+  /** Marks already made for this very window, so a new tap does not ask for them twice. */
+  marked?: Marks
+  onMarked: (marks: Marks) => void
+  /** Shows the video once more: an iPhone can drop its picture while other videos are on the page. */
+  wake: () => Promise<unknown>
+  /** Back to the clip, for a new tap or another swing. */
+  again: () => void
   save: (collection: 'reviews' | 'tracks', fields: object) => void
 }
 
@@ -57,9 +66,10 @@ function describe(e: unknown): string {
 function Bar(props: BarInput) {
   const { id, url, src, sample, maxImages, save } = props
   const aspect = src.width / src.height
-  const [stage, setStage] = useState<'mark' | 'run' | 'watch' | 'check' | 'done'>('mark')
+  const [stage, setStage] = useState<'mark' | 'run' | 'watch' | 'check' | 'done'>(props.marked ? 'run' : 'mark')
   const [line, setLine] = useState('')
   const [failed, setFailed] = useState('')
+  const [stuck, setStuck] = useState(false)
   const [result, setResult] = useState<ReviewResult | null>(null)
   const [calls] = useState<object[]>([])
 
@@ -80,6 +90,7 @@ function Bar(props: BarInput) {
     setFailed('')
     const t = performance.now()
     try {
+      await props.wake()
       const out = await review()
       const { track, ...rest } = out
       save('reviews', { ...rest, noReplay: rest.noReplay ?? null, seconds: Math.round((performance.now() - t) / 1000), endedEarly: track.endedEarly ?? null, tracked: [track.frames[0].frame, track.frames[track.frames.length - 1].frame] })
@@ -87,25 +98,36 @@ function Bar(props: BarInput) {
       setResult(out)
       setStage(out.swing ? 'watch' : 'done')
     } catch (e) {
-      save('reviews', { failed: describe(e) })
+      const notFound = e instanceof NotFoundError
+      save('reviews', { failed: describe(e), ...(notFound && { why: e.why, seen: e.seen }) })
+      setStuck(notFound)
       setFailed(describe(e))
     }
   }
+
+  const begin = async (positions: Marks) => {
+    save('reviews', { state: 'marked', id, promptVersion, positions, frames: src.frameTimes.length, video: [src.width, src.height] })
+    props.onMarked(positions)
+    await run()
+  }
+  useEffect(() => {
+    if (props.marked) void begin(props.marked)
+    // once, on opening
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const swing: SwingDoc | null = result?.swing ? { ...result.swing, offset: 0, aspect } : null
   return (
     <>
       {stage === 'mark' && (
-        <MarkStep url={url} swing={{ frameTimes: src.frameTimes, offset: 0, aspect }} keys={KEYS} onDone={async (positions) => {
-          save('reviews', { state: 'marked', id, promptVersion, positions, frames: src.frameTimes.length, video: [src.width, src.height] })
-          await run()
-        }} />
+        <MarkStep url={url} swing={{ frameTimes: src.frameTimes, offset: 0, aspect }} keys={KEYS} onDone={begin} />
       )}
       {stage === 'run' && (
         <>
           <p role="status"><strong>{failed || line}</strong></p>
-          <p>Keep this page open, and touch the screen now and then so it stays awake.</p>
-          {failed && <button className="primary" onClick={run}>Try again</button>}
+          {!failed && <p>Keep this page open, and touch the screen now and then so it stays awake.</p>}
+          {failed && !stuck && <button className="primary" onClick={run}>Try again</button>}
+          {stuck && <button className="primary" onClick={props.again}>Back to my video</button>}
         </>
       )}
       {stage === 'watch' && swing && (

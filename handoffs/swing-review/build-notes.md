@@ -203,3 +203,24 @@ is **not proven**. The likely one: an iPhone can load nothing until a video play
 - `pullFeet` could give up with several feet out of reach; it now goes on longer.
 - `npm test`: 26 files, 257 tests passed. Type check, build, the swing-test
   end-to-end check and both modes of `check.mjs` pass, in Chromium only.
+
+## Step 0 gate: passed (2026-12-27)
+
+On the owner's iPhone, in the Claude app: whole window **59 s** with the heavy
+model on the GPU (limit 90 s; 114 frames, 90 ms each, first look 30 s), lighter
+model about 27 s, GPU and CPU 1.1% of body height apart, 4 images at a time.
+The heavy model stays. Caveat: the made-up clip had somebody found on 52 of 114
+frames; the time per frame is from those. Claude's own time is not in the 59 s.
+The owner's clip opened as well (1080p .mov, first try).
+
+The first review on the phone stopped with "couldn't find you" after the marks.
+Cause **not known**: that message covered three different failures and the
+page saved no detail. On a desktop the likely clip works for taps all over the
+body. Since then:
+- Each failure has its own words, and its numbers are saved (`why`, `seen`).
+- Nobody in the first square: a wider and a narrower one are tried (new, not in the design).
+- "Try again" could only repeat the same answer. "Back to my video" allows a new
+  tap, and keeps the three marks if the time is unchanged.
+- The video is shown once more before tracking, in case the iPhone dropped its picture.
+- `npm test`: 26 files, 258 tests passed; type check, build and `check.mjs` with a
+  wrong tap first pass, in Chromium.

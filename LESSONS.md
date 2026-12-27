@@ -27,3 +27,4 @@ doesn't repeat it. Read this file at the start of every build session.
 - 2026-12-26: the review pipeline passed every made-up test and then broke four ways on the first real clip (opponent behind the player, legs behind a door frame, a lifted foot). Instead: run one real clip end to end as soon as the parts connect, before polishing any of them.
 - 2026-12-26: a recorded tracker run was replayed by call order, so a changed rule silently read the wrong frames. Instead: key recorded results by what was asked.
 - 2026-12-26: the phone page was handed over after desktop checks only, asked for five steps, and failed at the first with nothing saved about why. Instead: ask for one tap, use built-in data where a check does not need the owner's, and save every failure.
+- 2026-12-27: one error message stood for three different failures, so a failure on the owner's phone could not be explained. Instead: give each cause its own name and save its numbers.

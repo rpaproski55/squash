@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Vec2 } from '../anim/types'
 import type { FrameSource, Lab, Square } from './frames'
 import { person } from './testTrack'
-import { follow, NotFoundError, reachesContact, type Detect } from './tracker'
+import { follow, needContact, reachesContact, type Detect } from './tracker'
 
 const TORSO = 100
 const BLACK: Lab = [15, 0, 0]
@@ -94,7 +94,16 @@ describe('following the tapped player', () => {
   })
 
   it('says so when nobody is at the tap', async () => {
-    await expect(run(scene(10, [{ at: () => null }]), 5, [500, 500])).rejects.toThrow(NotFoundError)
+    await expect(run(scene(10, [{ at: () => null }]), 5, [500, 500])).rejects.toMatchObject({ why: 'nobody', seen: { tapFrame: 5, tap: [500, 500] } })
+  })
+
+  it('looks wider when nobody shows in the first square', async () => {
+    const s = scene(20, [{ at: walk }])
+    // a big player close up: found only once the square is wide enough
+    let square = 0
+    const src: FrameSource = { ...s.src, grab: (f, sq, out) => { square = sq.size; return s.src.grab(f, sq, out) } }
+    const track = await follow(src, (p) => (square > 0.3 * 1080 * 2 && square < 0.4 * 1080 * 2 ? [] : s.detect(p)), 10, walk(10), () => {}, new AbortController().signal)
+    expect(track.frames.some((f) => f.frame === 10)).toBe(true)
   })
 
   it('stops when asked', async () => {
@@ -107,6 +116,7 @@ describe('following the tapped player', () => {
     const s = scene(40, [{ at: (f) => (f < 12 ? null : walk(f)) }])
     const track = await run(s, 20, walk(20))
     expect(reachesContact(track, s.src.frameTimes, 20)).toBe(false)
+    expect(() => needContact(track, s.src.frameTimes, 20)).toThrow('lost you')
     expect(reachesContact(track, s.src.frameTimes, 23)).toBe(true)
   })
 })

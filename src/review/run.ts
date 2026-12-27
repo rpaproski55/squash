@@ -16,7 +16,7 @@ import { measure, type Metrics } from './metrics'
 import { atFps, codeMoments, settle, toEvents, type CodeMoments, type Moments } from './moments'
 import type { CoachCtx, Coaching, Reader } from './reader'
 import { enforce } from './rules'
-import { follow, NotFoundError, reachesContact, type Detect, type Track } from './tracker'
+import { follow, needContact, NotFoundError, type Detect, type Track } from './tracker'
 
 /** The replay covers this much around contact. The rest of the track times the way back to the T. */
 export const REPLAY = { before: 1.3, after: 1.2 } as const
@@ -95,7 +95,7 @@ export function createReview(input: ReviewInput) {
     }
     on({ step: 'following' })
     const track = await once('track', () => follow(src, detect, tapped, input.tap, (done, of) => on({ step: 'following', done, of }), signal))
-    if (!reachesContact(track, frameTimes, tapped)) throw new NotFoundError()
+    needContact(track, frameTimes, tapped)
     live()
 
     on({ step: 'reading' })
@@ -118,7 +118,8 @@ export function createReview(input: ReviewInput) {
     const camera = cameraFrom(court, src)
     const contact = moments.contact.frame
     const events = toEvents(moments, frameTimes.length)
-    if (!events || !reachesContact(track, frameTimes, contact)) throw new NotFoundError()
+    if (!events) throw new NotFoundError('moments', { backswing: moments.backswing.frame, contact, follow: moments.follow.frame })
+    needContact(track, frameTimes, contact)
 
     // Claude marks only what the replay will show, and never past where the player was lost
     const t = frameTimes[contact]

@@ -26,6 +26,8 @@ export const TRACK = {
   crop: 768,
   /** First crop: half its side, as a share of the frame's height. */
   firstHalf: 0.31,
+  /** Tried in turn when nobody shows in the first crop: a big player close up, then a small one far off. */
+  otherHalves: [0.45, 0.2],
   /** Later crops: half their side, in body heights. */
   half: 0.8,
   /** The next torso must be this near the expected place, body heights. */
@@ -48,9 +50,22 @@ export const TRACK = {
   legsFrames: 3,
 } as const
 
+const NOT_FOUND = {
+  nobody: "I couldn't find you there. Tap the middle of your shirt.",
+  short: 'I found you, then lost you too close to the hit. Someone or something may be in the way. Try another swing.',
+  moments: "I couldn't make out the backswing, hit and follow-through. Try another swing.",
+} as const
+
+/** Asking again gives the same answer: it takes a new tap or another swing. */
 export class NotFoundError extends Error {
-  constructor() {
-    super("I couldn't find you there. Tap your shirt.")
+  /** `nobody`: no one at the tap. `short`: found, then lost too close to the hit. `moments`: the swing's moments make no sense. */
+  readonly why: keyof typeof NOT_FOUND
+  /** Numbers for a look back, never shown. */
+  readonly seen: object
+  constructor(why: keyof typeof NOT_FOUND, seen: object) {
+    super(NOT_FOUND[why])
+    this.why = why
+    this.seen = seen
   }
 }
 
@@ -107,8 +122,14 @@ export async function follow(
     return { picture, found }
   }
 
-  const first = await look(tapFrame, square(tap, TRACK.firstHalf * src.height))
-  if (!first.found.length) throw new NotFoundError()
+  let first = await look(tapFrame, square(tap, TRACK.firstHalf * src.height))
+  for (const half of TRACK.otherHalves) {
+    if (first.found.length) break
+    done--
+    first = await look(tapFrame, square(tap, half * src.height))
+  }
+  // a colour near black says the phone gave an empty picture, not a missing player
+  if (!first.found.length) throw new NotFoundError('nobody', { tapFrame, tap: tap.map(Math.round), colour: first.picture.colour(tap, 0.1 * src.height) })
   const start = first.found.reduce((a, b) => (dist(b.torso, tap) < dist(a.torso, tap) ? b : a))
   const wearing = clothes(first.picture, start)
   const startBody = TRACK.bodyPerTorso * start.torsoPx
@@ -182,6 +203,14 @@ export function reachesContact(track: Track, frameTimes: number[], contact: numb
   const last = frameTimes[track.frames[track.frames.length - 1].frame]
   const t = frameTimes[contact]
   return t - first >= REACH_S - 1e-3 && last - t >= REACH_S - 1e-3
+}
+
+/** Throws, saying how far the track got, unless it reaches far enough either side of contact. */
+export function needContact(track: Track, frameTimes: number[], contact: number) {
+  if (reachesContact(track, frameTimes, contact)) return
+  const { frames, endedEarly } = track
+  // gone at once in both directions: a mark on the wall taken for a person
+  throw new NotFoundError(frames.length < 3 ? 'nobody' : 'short', { contact, from: frames[0].frame, to: frames[frames.length - 1].frame, endedEarly })
 }
 
 /**
