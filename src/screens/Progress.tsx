@@ -107,7 +107,9 @@ export function Progress() {
           <Segmented id="theme" value={theme} onChange={(v) => setTheme(v as typeof theme)}
             options={[{ value: 'system', label: 'Auto' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} />
         </div>
-        <p className="faint">Your data stays on this phone. Nothing is uploaded.</p>
+        <p className="faint">
+          {'claude' in window ? 'Your scores and swing reviews are saved in this private page. Your videos stay on your phone.' : 'Your data stays on this phone. Nothing is uploaded.'}
+        </p>
       </section>
     </div>
   )

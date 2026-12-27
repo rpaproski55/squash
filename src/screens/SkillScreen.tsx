@@ -14,6 +14,7 @@ export function SkillScreen({ id, onLog }: { id: string; onLog: (drillId: string
   const [cue, setCue] = useState<number | undefined>()
   // a swing review opens the lesson at the cue it is about
   const [asked] = useState(() => (hashParams().has('cue') ? Number(hashParams().get('cue')) : null))
+  const [swing] = useState(() => hashParams().get('swing'))
   const askedRef = useRef<HTMLLIElement>(null)
   useEffect(() => {
     // after the screen has slid in, and the router has gone to the top
@@ -36,7 +37,7 @@ export function SkillScreen({ id, onLog }: { id: string; onLog: (drillId: string
   return (
     <div>
       <div className="topbar">
-        <a className="icon-btn" href={href()} aria-label="Back to today"><Icon name="back" /></a>
+        <a className="icon-btn" href={swing ? href('swing', swing) : href('practice')} aria-label={swing ? 'Back to your swing' : 'Back to practice'}><Icon name="back" /></a>
         <span className="title-m">{skill.name}</span>
       </div>
 
@@ -111,15 +112,6 @@ export function SkillScreen({ id, onLog }: { id: string; onLog: (drillId: string
             <Icon name="plus" size={20} /> Log a score
           </button>
         </section>
-
-        <a className="card row" href={href('film')} style={{ textDecoration: 'none' }}>
-          <Icon name="camera" size={24} />
-          <div style={{ flex: 1 }}>
-            <span className="tag">In testing</span>
-            <b style={{ display: 'block', marginTop: 6 }}>Want feedback on your {skill.name.toLowerCase()}? Film a clip</b>
-          </div>
-          <Icon name="chevron" />
-        </a>
 
         <section className="section">
           <h2 className="section-title">Your progress</h2>

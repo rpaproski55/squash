@@ -8,6 +8,8 @@ import { openFile, wake, type Attempt } from '../review/openVideo'
 import type { Metrics } from '../review/metrics'
 import { createReview, type Progress, type Step } from '../review/run'
 import { loadDetector, type Detect } from '../review/tracker'
+import { mainPoint } from '../data/today'
+import { useSwings } from '../data/hooks'
 import { Icon } from '../ui/Icon'
 import { go, href } from '../ui/router'
 import { chose, lastClip, link, type Clip } from '../ui/swingClips'
@@ -44,8 +46,17 @@ function explain(e: unknown): string {
   return message || 'Something went wrong.'
 }
 
-/** Pick a clip, stop at the hit, tap yourself, and wait for the review. */
-export function SwingNew() {
+const HOW: [string, string][] = [
+  ['Choose a clip', 'One forehand drive, filmed from behind the court.'],
+  ['Tap yourself', 'Stop the video where you hit the ball, then tap your body.'],
+  ['Get your review', 'It takes a few minutes. You see a replay of your swing and what to work on.'],
+]
+
+/**
+ * The Swing review tab: what to do, choose a clip, and past reviews. Then stop at the hit, tap yourself,
+ * and wait. `again` opens the last clip straight away; `onBusy` says a review is running.
+ */
+export function SwingNew({ again, onBusy }: { again: boolean; onBusy: (busy: boolean) => void }) {
   const video = useRef<HTMLVideoElement>(null)
   const clip = useRef<Clip | null>(null)
   const opened = useRef<Attempt[]>([])
@@ -69,7 +80,7 @@ export function SwingNew() {
       setHeight(String(row.value))
       setKnownHeight(true)
     })
-    if (lastClip()) {
+    if (again && lastClip()) {
       clip.current = lastClip()
       void open()
     }
@@ -81,11 +92,13 @@ export function SwingNew() {
   /** Straight from a tap or a choice, with nothing awaited first, or an iPhone will not play it. */
   async function open() {
     const v = video.current
-    if (!v || !clip.current) return
+    const mine = clip.current
+    if (!v || !mine) return
     setProblem('')
     setTap(null)
     setStage('opening')
-    const last = await openFile(v, clip.current.file, (a) => opened.current.push(a)).catch(() => null)
+    const last = await openFile(v, mine.file, (a) => opened.current.push(a)).catch(() => null)
+    if (clip.current !== mine) return // left, or another clip chosen, while it opened
     if (last?.ended === 'open') {
       setDuration(v.duration)
       seek(v.duration / 2)
@@ -191,6 +204,20 @@ export function SwingNew() {
     prepare()
     void run()
   }
+  const running = stage === 'run' && !problem
+  useEffect(() => {
+    onBusy(running)
+    return () => onBusy(false)
+  }, [running, onBusy])
+
+  /** Back to the tab's first page, from anywhere in it. */
+  const leave = () => {
+    stop.current?.abort()
+    clip.current = null
+    setProblem('')
+    setStage('pick')
+    go('swing')
+  }
   const cancel = () => {
     stop.current?.abort()
     setProblem('')
@@ -203,18 +230,31 @@ export function SwingNew() {
 
   return (
     <div>
-      <div className="topbar">
-        <a className="icon-btn" href={href()} aria-label="Back to today"><Icon name="back" /></a>
-        <span className="title-m">Review my swing</span>
-      </div>
-      <div className="screen stack">
-        {reader === null && <p className="callout trap"><b>Open the app in Claude</b>Reviewing a swing uses Claude, and it isn't here.</p>}
-
+      {stage !== 'pick' && stage !== 'run' && (
+        <div className="topbar">
+          <button className="icon-btn" onClick={leave} aria-label="Back to swing review"><Icon name="back" /></button>
+          <span className="title-m">Swing review</span>
+        </div>
+      )}
+      <div className="screen stack" style={{ paddingTop: stage === 'pick' || stage === 'run' ? 20 : 0 }}>
+        {stage === 'run' && <h1 className="title-xl">{problem ? 'That stopped early' : 'Reviewing your swing'}</h1>}
         {stage === 'pick' && (
-          <p className="muted">
-            Choose a clip with a forehand drive, filmed from behind. The video stays on your phone. Still pictures from it go to Claude, on your plan.
-          </p>
+          <>
+            <header className="stack" style={{ gap: 6 }}>
+              <h1 className="title-xl">Swing review</h1>
+              <p className="muted">Get coaching on your forehand drive from a video.</p>
+            </header>
+            <ol className="card cue-list" style={{ padding: '10px 18px' }}>
+              {HOW.map(([title, detail], i) => (
+                <li key={title} className="cue" style={{ padding: '8px 0' }}>
+                  <span className="cue-num">{i + 1}</span>
+                  <div><b>{title}</b><span>{detail}</span></div>
+                </li>
+              ))}
+            </ol>
+          </>
         )}
+        {reader === null && <p className="callout trap"><b>Open the app in Claude</b>Reviewing a swing uses Claude, and it isn't here.</p>}
         {problem && stage === 'pick' && <p role="alert"><b>{problem}</b></p>}
         {stage === 'opening' && <p role="status" className="muted">Opening your video…</p>}
         {stage === 'needs-tap' && <button className="btn btn-primary btn-block" onClick={() => void open()}>Show my video</button>}
@@ -271,7 +311,7 @@ export function SwingNew() {
           </section>
         )}
 
-        {stage !== 'run' && (
+        {stage !== 'run' && reader !== null && (
           <label className={`btn ${stage === 'pick' ? 'btn-primary' : 'btn-ghost'} btn-block file-btn`}>
             {stage === 'pick' ? 'Choose a clip' : 'Choose another clip'}
             <input type="file" accept="video/*" onChange={(e) => {
@@ -284,8 +324,39 @@ export function SwingNew() {
             }} />
           </label>
         )}
-        {stage === 'pick' && <a className="link-btn" href={href('film')}>How to film</a>}
+        {stage === 'pick' && (
+          <>
+            <a className="btn btn-ghost btn-block" href={href('film')} style={{ textDecoration: 'none' }}>How to film a clip</a>
+            <p className="faint">The video stays on your phone. Still pictures from it go to Claude, on your plan.</p>
+            <PastReviews />
+          </>
+        )}
       </div>
     </div>
+  )
+}
+
+function PastReviews() {
+  const swings = useSwings()
+  if (!swings?.length) return null
+  return (
+    <section className="section">
+      <h2 className="section-title">Your reviews</h2>
+      <div className="card" style={{ paddingBlock: 6 }}>
+        <ul className="history">
+          {swings.map((s) => (
+            <li key={s.id}>
+              <a className="row" href={href('swing', s.id)} style={{ flex: 1, textDecoration: 'none', paddingBlock: 10 }}>
+                <span style={{ flex: 1 }}>
+                  <b style={{ display: 'block' }}>{mainPoint(s)?.title ?? (s.coaching ? 'Nothing to work on' : 'A different shot')}</b>
+                  <span className="faint">{new Date(s.at).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span>
+                </span>
+                <Icon name="chevron" />
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
   )
 }

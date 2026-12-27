@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * Goes through the built app in Chromium as a phone would: Today, choose a clip, tap, read, review,
+ * Goes through the built app in Chromium as a phone would: Today, the Swing review tab, choose a clip, tap, read, review,
  * rate, learn, log a score, then reload with the browser's storage wiped.
  *
  *   node tools/build-claude-page.mjs
@@ -72,9 +72,9 @@ const shot = async (name) => {
 const button = (name) => page.getByRole('button', { name, exact: true })
 
 await page.goto(url)
-await page.getByRole('link', { name: 'Choose a clip' }).waitFor()
+await page.getByRole('link', { name: 'Practise it' }).waitFor()
 await shot('today')
-await page.getByRole('link', { name: 'Choose a clip' }).click()
+await page.getByRole('link', { name: 'Swing review' }).click()
 await page.locator('input[type=file]').waitFor({ state: 'attached' })
 await shot('pick')
 await page.locator('input[type=file]').setInputFiles(clip)
@@ -93,6 +93,7 @@ await shot('tapped')
 await button('Review this shot').click()
 await page.waitForTimeout(8000)
 await shot('reading')
+if (await page.getByRole('navigation').isVisible()) errors.push('the tabs show during a review')
 const began = Date.now()
 await page.getByText('Measured').or(page.getByRole('alert')).first().waitFor({ timeout: 280_000 })
 console.log(`Read in ${Math.round((Date.now() - began) / 1000 + 8)} s`)
@@ -116,8 +117,10 @@ await page.goto(url)
 await page.evaluate(() => new Promise((done) => { const r = indexedDB.deleteDatabase('squash'); r.onsuccess = r.onblocked = done }))
 await page.goto('about:blank')
 await page.goto(url)
-await page.getByText(/From your swing on/).waitFor()
-await shot('today-after')
+// the drill was logged after the review, so Today has moved on and the review is in its own tab
+await page.getByRole('link', { name: 'Swing review' }).click()
+await page.getByText('Your reviews').waitFor()
+await shot('reviews')
 await page.goto(review)
 await page.getByText('Choose the clip again').waitFor()
 await shot('review-later')

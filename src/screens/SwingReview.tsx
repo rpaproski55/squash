@@ -40,7 +40,7 @@ export function SwingReviewScreen({ id, onLog }: { id: string; onLog: (drillId: 
   return (
     <div>
       <div className="topbar">
-        <a className="icon-btn" href={href()} aria-label="Back to today"><Icon name="back" /></a>
+        <a className="icon-btn" href={href('swing')} aria-label="Back to swing review"><Icon name="back" /></a>
         <span className="title-m">Your swing</span>
       </div>
       {review ? <Review key={id} review={review} onLog={onLog} /> : <p className="screen">{swings && "That review isn't on this device."}</p>}
@@ -60,7 +60,7 @@ function Review({ review, onLog }: { review: SwingReview; onLog: (drillId: strin
   const range: [number, number] = [0, swing ? Math.min(drawn, Math.max(last, moments.follow.frame)) : Math.max(last, moments.follow.frame)]
   const [main, ...others] = coaching?.points ?? []
   const card = (p: CoachPoint, first: boolean) => (
-    <Point key={p.id} point={p} main={first} rating={review.ratings[p.id]} onRate={(r) => void rateSwing(id, { rating: [p.id, r] })} onSee={() => { setAt({ frame: p.frame }); window.scrollTo({ top: 0, behavior: 'smooth' }) }} onLog={onLog} />
+    <Point key={p.id} reviewId={id} point={p} main={first} rating={review.ratings[p.id]} onRate={(r) => void rateSwing(id, { rating: [p.id, r] })} onSee={() => { setAt({ frame: p.frame }); window.scrollTo({ top: 0, behavior: 'smooth' }) }} onLog={onLog} />
   )
 
   const choose = async (file: File) => {
@@ -127,7 +127,8 @@ function Review({ review, onLog }: { review: SwingReview; onLog: (drillId: strin
   )
 }
 
-function Point({ point, main, rating, onRate, onSee, onLog }: {
+function Point({ reviewId, point, main, rating, onRate, onSee, onLog }: {
+  reviewId: string
   point: CoachPoint
   main: boolean
   rating?: PointRating
@@ -149,7 +150,7 @@ function Point({ point, main, rating, onRate, onSee, onLog }: {
       </div>
       <button className="link-btn" style={{ alignSelf: 'flex-start' }} onClick={onSee}>Show the moment</button>
       <div className="row" style={{ gap: 10 }}>
-        <a className="btn btn-ghost" style={{ flex: 1, textDecoration: 'none' }} href={`${href('skill', about.skillId)}?cue=${about.cue}`}>Learn it</a>
+        <a className="btn btn-ghost" style={{ flex: 1, textDecoration: 'none' }} href={`${href('skill', about.skillId)}?cue=${about.cue}&swing=${reviewId}`}>Learn it</a>
         <button className={`btn ${main ? 'btn-primary' : 'btn-ghost'}`} style={{ flex: 1 }} onClick={() => onLog(about.drillId)}>Practise</button>
       </div>
       <div className="row"><span className="faint">Is this right?</span><Choices options={RATINGS} value={rating} onPick={onRate} /></div>

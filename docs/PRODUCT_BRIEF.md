@@ -236,3 +236,11 @@ before anything else grows. Spec: `handoffs/video-coaching/spec.md`.
 - The home screen becomes video-first.
 - The owner accepts the v1 rules this changes: analysis may need a server,
   a connection and some form of identity. The rest stays offline.
+
+## 13. Separate journeys (owner, 2026-12-27)
+
+The main screen held too many parts of the app. Each journey now has its own
+tab, does one job, and works without the others: Today, Swing review, Practice,
+Progress. This replaces "the home screen becomes video-first" in section 12.
+Today keeps to one answer to "what do I work on today?". See
+`handoffs/app-tabs/build-notes.md`.
