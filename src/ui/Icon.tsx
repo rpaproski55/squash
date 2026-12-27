@@ -10,6 +10,7 @@ const PATHS: Record<string, string> = {
   home: 'M4 11l8-6.5 8 6.5V20h-5.5v-5.5h-5V20H4z',
   ladder: 'M7 3v18M17 3v18M7 7.5h10M7 12h10M7 16.5h10',
   chart: 'M4 19h16M6.5 15l4-4.5 3 3L19 7',
+  target: 'M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17zM12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z',
   up: 'M7 14l5-5 5 5',
   down: 'M7 10l5 5 5-5',
   flat: 'M6 12h12',

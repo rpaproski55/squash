@@ -23,6 +23,9 @@ Design, Planning, Build, Review. Mapped from `docs/PRODUCT_BRIEF.md`:
   follows.
 
 ## Features in progress
+- **app-tabs** (`handoffs/app-tabs/build-notes.md`): built 2026-12-27 at the
+  owner's request. Four tabs, one job each: Today, Swing review, Practice,
+  Progress. **Next:** the owner tries it. Builds on the swing-review pull request.
 - **swing-review, in the app**: design approved by the owner 2026-12-25
   (`handoffs/swing-review/design-app.md`). The owner chose to run the whole app
   as a private page inside Claude first. Step 0's gate passed 2026-12-27: 59 s

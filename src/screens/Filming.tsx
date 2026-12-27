@@ -26,7 +26,7 @@ export function Filming() {
   return (
     <div>
       <div className="topbar">
-        <a className="icon-btn" href={href()} aria-label="Back to today"><Icon name="back" /></a>
+        <a className="icon-btn" href={href('swing')} aria-label="Back to swing review"><Icon name="back" /></a>
         <span className="title-m">How to film</span>
       </div>
 
