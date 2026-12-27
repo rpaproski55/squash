@@ -18,14 +18,18 @@ describe('court', () => {
     expect(checkCourt({ points: [] }, ctx)).toEqual([])
   })
   it.each<[string, (g: Any) => void]>([
-    ['an unknown point', (g) => (g.points[0].point = 'net')],
+    ['an unknown point', (g) => (g.points[1].point = 'net')],
     ['a point twice', (g) => (g.points[1].point = 'T')],
-    ['an image that was not sent', (g) => (g.points[0].image = 3)],
-    ['half an image', (g) => (g.points[0].image = 1.5)],
-    ['a number as words', (g) => (g.points[0].x = '500')],
-    ['a place off the image', (g) => (g.points[0].y = 1200)],
-    ['no list', (g) => delete g.points],
-  ])('refuses %s', (_, change) => expect(() => checkCourt(edit(good, change), ctx)).toThrow(/couldn't be used/))
+    ['an image that was not sent', (g) => (g.points[1].image = 3)],
+    ['half an image', (g) => (g.points[1].image = 1.5)],
+    ['a number as words', (g) => (g.points[1].x = '500')],
+    ['a place off the image', (g) => (g.points[1].y = 1200)],
+  ])('leaves out %s and keeps the rest', (_, change) => {
+    const dropped: string[] = []
+    expect(checkCourt(edit(good, change), { ...ctx, dropped })).toEqual([{ point: 'T', x: 1440, y: 594 }])
+    expect(dropped).toHaveLength(1)
+  })
+  it('refuses no list', () => expect(() => checkCourt({}, ctx)).toThrow(/couldn't be used/))
 })
 
 describe('moments', () => {
@@ -35,8 +39,10 @@ describe('moments', () => {
     moments: { ready: { frame: 5, seen: 'blurred' }, backswing: { frame: 20, seen: 'seen' }, contact: { frame: 22, seen: 'seen' }, follow: { frame: 25, seen: 'seen' }, recovery: { frame: 40, seen: 'blurred' } },
   }
   it('takes a good one', () => expect(checkMoments(good, ctx).events.follow).toEqual({ frame: 25, seen: 'seen' }))
+  it('moves a frame that was skipped to the nearest one shown, less sure', () =>
+    expect(checkMoments(edit(good, (g) => (g.moments.backswing.frame = 18)), ctx).events.backswing).toEqual({ frame: 20, seen: 'blurred' }))
   it.each<[string, (g: Any) => void]>([
-    ['a frame that was not shown', (g) => (g.moments.backswing.frame = 15)],
+    ['a frame outside the ones shown', (g) => (g.moments.recovery.frame = 41)],
     ['moments out of order', (g) => (g.moments.follow.frame = 21)],
     ['a missing moment', (g) => delete g.moments.recovery],
     ['a hidden moment', (g) => (g.moments.contact.seen = 'hidden')],

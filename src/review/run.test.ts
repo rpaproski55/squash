@@ -74,7 +74,7 @@ function reader(over: Partial<Reader> = {}): Reader {
 }
 const input = (r: Reader, w = world()): ReviewInput => ({
   id: 'r1', ...w, reader: r, tapTime: frameTimes[contact], tap: [0, 0].map((_, i) => (whole.frames[contact].px[11][i] + whole.frames[contact].px[24][i]) / 2) as Vec2,
-  heightCm: 175, fit: async ({ info, marks, height: h }) => fitSwing(info, marks, h),
+  heightCm: 175, fit: async ({ info, marks, height: h, guessed }) => fitSwing(info, marks, h, { pullFeet: true, guessed }),
 })
 const go = (review: ReturnType<typeof createReview>, signal = new AbortController().signal) => review.run(signal, () => {})
 
@@ -131,13 +131,35 @@ describe('a review', { timeout: 60_000 }, () => {
     expect(r.joints).not.toHaveBeenCalled()
   })
 
-  it('still gives findings when the court cannot be read', async () => {
-    const r = reader({ court: vi.fn(async () => []) })
-    const out = await go(createReview(input(r)))
-    expect(out.swing).toBeNull()
-    expect(out.noReplay).toBe('court')
+  it.each([0, 3])('still gives a replay from a likely camera with %i court points, but no numbers from the floor', async (n) => {
+    const court = vi.fn(async () => s.marks.court.slice(0, n))
+    const out = await go(createReview(input(reader({ court }))))
+    expect(court).toHaveBeenCalledTimes(2)
+    expect(out.noReplay).toBeUndefined()
+    expect(out.courtGuessed).toBe(true)
+    expect(out.swing!.quality.courtErrorPx).toBeNull()
+    expect(out.swing!.quality.fitErrorCm).toBeLessThan(15)
     expect(out.metrics).toMatchObject({ backToTs: null, knee: null })
-    expect(out.coaching!.points[0]).toMatchObject({ id: 'finish-wrap', confidence: 'low' })
+    expect(out.coaching).not.toBeNull()
+  })
+
+  it('puts two half readings of the court together', async () => {
+    const court = vi.fn(async () => court.mock.calls.length === 1 ? s.marks.court.slice(0, 5) : s.marks.court.slice(5, 10))
+    const out = await go(createReview(input(reader({ court }))))
+    expect(court).toHaveBeenCalledTimes(2)
+    expect(out.courtGuessed).toBe(false)
+    expect(out.court).toHaveLength(10)
+  })
+
+  it('still gives a replay when the player is lost soon after the hit', async () => {
+    const w = world()
+    const { grab } = w.src
+    let now = 0
+    w.src.grab = (f, sq, out) => { now = f; return grab(f, sq, out) }
+    const whoever = w.detect
+    const out = await go(createReview({ ...input(reader(), w), detect: () => (now > contact - from + 5 ? [] : whoever()) }))
+    expect(out.noReplay).toBeUndefined()
+    expect(out.swing).not.toBeNull()
   })
 
   it('still gives findings, as guesses, when nobody is found at the tap', async () => {
@@ -154,14 +176,16 @@ describe('a review', { timeout: 60_000 }, () => {
     let now = 0
     w.src.grab = (f, sq, out) => { now = f; return grab(f, sq, out) }
     const whoever = w.detect
-    const out = await go(createReview({ ...input(reader(), w), detect: () => (now > contact - from + 3 ? [] : whoever()) }))
+    const out = await go(createReview({ ...input(reader(), w), detect: () => (now > contact - from + 1 ? [] : whoever()) }))
     expect(out).toMatchObject({ swing: null, noReplay: 'lost', lost: { why: 'short' } })
     expect(out.coaching!.points).toHaveLength(1)
   })
 
-  it('gives up the replay, not the review, when the marks cannot be used', async () => {
+  it('builds the replay from the tracker alone when the marks cannot be used', async () => {
     const out = await go(createReview(input(reader({ joints: vi.fn(async () => { throw new BadReplyError('x') }) }))))
-    expect(out).toMatchObject({ swing: null, noReplay: 'joints' })
+    expect(out).toMatchObject({ trackerOnly: true, armAgrees: false })
+    expect(out.noReplay).toBeUndefined()
+    expect(out.swing).not.toBeNull()
     expect(out.coaching!.points).toHaveLength(1)
   })
 

@@ -260,3 +260,37 @@ swing test's end-to-end check pass. `check.mjs` in Chromium with kept replies:
 a full review with a replay, one with the tap on an empty corner (dark theme),
 and the browser's storage wiped in between. **Not tried:** an iPhone, or a real
 answer from Claude inside the page.
+
+## After the owner's first two reviews (2026-12-27)
+
+Both ended with no replay, on an iPhone. What the page's log says:
+
+- Review 1: the player was followed fine. Claude gave 3 court points and 6 are needed.
+- Review 2: no court points, and the track ended 4 frames after the hit (10 were needed).
+  The same moment from a smaller copy of the clip tracks through in Chromium, with
+  the old rules too, so **the cause on the phone is not known**.
+
+Changed:
+- The court no longer decides whether there is a replay. Too few points: Claude is
+  asked once more on another frame and the two readings are put together. Still too
+  few: `guessCamera` finds a likely camera from the points there are, how tall the
+  player looks, and how the owner's clips were filmed (low, wide lens). The page says
+  the place on court is a guess, and nothing is measured on the floor.
+  This assumes the phone stays still for the whole window.
+- One bad court point is left out; it used to throw away the whole reading.
+- The track needs 0.1 s after the hit, not 0.35 s. The mannequin stops where the track does.
+- Joints from Claude that cannot be used: the mannequin comes from the tracker alone.
+- A moment on a frame that was skipped moves to the nearest one shown, as "about".
+- Tracker: someone whose feet are further up the court no longer ends the track, and
+  a torso little over half the player's size is not taken for them. The log now has the rule that
+  ended each side, the court points, and what was left out.
+- The court prompt asks for every point that can be seen.
+
+The camera's starting values come from three clips by one player. Another lens is
+covered by a made-up test only.
+
+Checks: with no court points, all four real clips give a replay, 8 to 11 cm off the
+marks (7 to 9 with a measured court, three clips). For the fourth, and for two of the others, the marks were the
+tracker's own. `check.mjs` through the tabs build: clip 1 with 3 and with 0 points,
+clip 2 with 0 points and no usable joints, and a tap on nobody.
+**Not tried:** the new court prompt with a real answer from Claude, or an iPhone.

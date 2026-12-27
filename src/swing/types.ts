@@ -77,7 +77,7 @@ export interface Swing {
   contactTime: number
   events: Record<KeyPosition, { frame: number; t: number; sure: boolean }>
   sure: SureKey[]
-  quality: { courtErrorPx: number; /** Null: the passes gave nothing to compare. */
+  quality: { /** Null: the court could not be read, and the camera is a guess. */ courtErrorPx: number | null; /** Null: the passes gave nothing to compare. */
     passDiffCm: number | null; fitErrorCm: number }
   frameTimes: number[]
   duration: number

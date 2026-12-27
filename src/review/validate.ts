@@ -23,31 +23,40 @@ const text = (v: unknown, most: number, what: string): string => (typeof v === '
 
 /** Points are given 0 to 1000 inside one of the images, counted from 1. */
 export function checkCourt(reply: unknown, ctx: CourtCtx): CourtMark[] {
-  const seen = new Set<string>()
-  return list(obj(reply, 'the court').points, 'the court points').map((p) => {
-    const o = obj(p, 'a court point')
-    const point = oneOf(o.point, Object.keys(COURT_POINTS), 'a court point')
-    if (seen.has(point)) fail(`${point} is given twice`)
-    seen.add(point)
-    const r = ctx.regions[num(o.image, 1, ctx.regions.length, `${point}'s image`) - 1] ?? fail(`${point}'s image`)
-    return { point, x: r.x + (num(o.x, 0, 1000, point) / 1000) * r.w, y: r.y + (num(o.y, 0, 1000, point) / 1000) * r.h }
-  })
+  const marks = new Map<string, CourtMark>()
+  for (const p of list(obj(reply, 'the court').points, 'the court points')) {
+    // one point that makes no sense must not cost the others
+    try {
+      const o = obj(p, 'a court point')
+      const point = oneOf(o.point, Object.keys(COURT_POINTS), 'a court point')
+      // the pictures overlap, so the same corner can be read twice: the first is kept
+      if (marks.has(point)) fail(`${point} is given twice`)
+      const r = ctx.regions[num(o.image, 1, ctx.regions.length, `${point}'s image`) - 1] ?? fail(`${point}'s image`)
+      marks.set(point, { point, x: r.x + (num(o.x, 0, 1000, point) / 1000) * r.w, y: r.y + (num(o.y, 0, 1000, point) / 1000) * r.h })
+    } catch (e) {
+      if (!(e instanceof BadReplyError)) throw e
+      ctx.dropped?.push(e.message)
+    }
+  }
+  return [...marks.values()]
 }
 
 export function checkMoments(reply: unknown, ctx: MomentCtx): { shot: 'forehand-drive' | 'other'; events: Events } {
   const o = obj(reply, 'the moments')
   const shot = oneOf(o.shot, ['forehand-drive', 'other'] as const, 'the shot')
   const given = obj(o.moments, 'the moments')
-  const shown = new Set(ctx.frames)
+  const [first, last] = [ctx.frames[0], ctx.frames[ctx.frames.length - 1]]
   const events = {} as Events
   let before = -1
   for (const k of KEY_POSITIONS) {
     const e = obj(given[k], k)
-    if (!shown.has(e.frame as number)) fail(`${k} is on a frame that was not shown`)
-    const frame = e.frame as number
+    const said = num(e.frame, first, last, k)
+    // some frames are skipped, and a guess between two of them is moved to the nearer one
+    const frame = ctx.frames.reduce((a, b) => (Math.abs(b - said) < Math.abs(a - said) ? b : a))
     if (frame <= before) fail(`${k} is not after the moment before it`)
     before = frame
-    events[k] = { frame, seen: oneOf(e.seen, ['seen', 'blurred'] as const, k) }
+    const seen = oneOf(e.seen, ['seen', 'blurred'] as const, k)
+    events[k] = { frame, seen: frame === said ? seen : 'blurred' }
   }
   return { shot, events }
 }

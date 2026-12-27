@@ -3,13 +3,15 @@
  * camera, and write it as an ordinary FigureClip. The swing is not corrected
  * to look better: a late or cramped swing stays late or cramped.
  */
-import { makeProjector, type Projector } from '../anim/camera'
+import { makeProjector } from '../anim/camera'
+import { COURT } from '../anim/court'
 import { BODY } from '../anim/figure/body'
 import { footAt, placeFigure, solveChannels, solveFigure, type Channels } from '../anim/figure/solve'
 import { sampleArc, sampleTrack } from '../anim/tracks'
-import type { FigureClip, FigurePose, FigureTracks, Track, Vec2, Vec3 } from '../anim/types'
+import type { Camera, FigureClip, FigurePose, FigureTracks, Track, Vec2, Vec3 } from '../anim/types'
 import { V } from '../anim/vec'
 import { calibrate, median } from './calibrate'
+import { castToPlane } from './cast'
 import { solve } from './lsq'
 import { scalePose } from './scale'
 import { retimeStock } from './stock'
@@ -73,18 +75,6 @@ export function jointOf(f: FigurePose, j: Joint): Vec3 {
   }
 }
 
-/** Where the line of sight through a pixel meets the plane z = height. Null if it does not. */
-export function castToPlane(P: Projector, px: Vec2, w: number, h: number, height: number): Vec2 | null {
-  // toCam is a rotation about the camera, so its rows are the camera axes
-  const o = P.cam.pos
-  const axis = [0, 1, 2].map((i) => P.toCam(V.add(o, [i === 0 ? 1 : 0, i === 1 ? 1 : 0, i === 2 ? 1 : 0])))
-  const c: Vec3 = [(px[0] - w / 2) / P.focal, (h / 2 - px[1]) / P.focal, 1]
-  const d: Vec3 = [V.dot(axis[0], c), V.dot(axis[1], c), V.dot(axis[2], c)]
-  if (Math.abs(d[2]) < 1e-6) return null
-  const t = (height - o[2]) / d[2]
-  return t > 0 ? [o[0] + d[0] * t, o[1] + d[1] * t] : null
-}
-
 interface Averaged { px: Vec2; weight: number; seen: boolean; passes?: [Vec2, Vec2] }
 
 /** Step 1: average the two passes, in full-frame pixels. */
@@ -122,10 +112,10 @@ export function averageMarks(marks: Marks): Map<number, Partial<Record<Joint, Av
  * `pullFeet`: nobody is there to correct a mark, so a foot the leg cannot reach
  * is brought in until it can. It then sits off its mark, which fades the legs.
  */
-export function fitSwing(info: ClipInfo, marks: Marks, playerHeight: number, { pullFeet = false } = {}): Swing {
+export function fitSwing(info: ClipInfo, marks: Marks, playerHeight: number, { pullFeet = false, guessed }: { pullFeet?: boolean; guessed?: Camera } = {}): Swing {
   validate(info, marks, playerHeight)
   const { width: w, height: h, frameTimes } = info
-  const { camera, errorPx } = calibrate(marks.court, info.angle, w, h)
+  const { camera, errorPx } = guessed ? { camera: guessed, errorPx: null } : calibrate(marks.court, info.angle, w, h)
   const P = makeProjector(camera, w, h)
   const scale = playerHeight / MANNEQUIN_HEIGHT
   const obs = averageMarks(marks)
@@ -148,7 +138,9 @@ export function fitSwing(info: ClipInfo, marks: Marks, playerHeight: number, { p
   ) as Record<KeyPosition, { frame: number; t: number; sure: boolean }>
 
   // Step 3: feet first. Spots are on the floor in court space.
-  const castAnkle = (px: Vec2) => castToPlane(P, px, w, h, BODY.ankle * scale)
+  // a guessed camera can put a foot far off: nobody stands outside the court
+  const onCourt = (s: Vec2 | null): Vec2 | null => (s && guessed ? [Math.min(COURT.width, Math.max(0, s[0])), Math.min(COURT.length, Math.max(0, s[1]))] : s)
+  const castAnkle = (px: Vec2) => onCourt(castToPlane(P, px, w, h, BODY.ankle * scale))
   const footSpots = (foot: 'L' | 'R'): { t: number; spot: Vec2 }[] => {
     const j: Joint = foot === 'L' ? 'ankleL' : 'ankleR'
     const plants = marks.plants.filter((p) => p.foot === foot).sort((a, b) => a.from - b.from)
@@ -167,7 +159,7 @@ export function fitSwing(info: ClipInfo, marks: Marks, playerHeight: number, { p
       const inside = frames.filter((f) => f >= p.from && f <= p.to)
       const cast = (joint: Joint, height: number) =>
         inside
-          .flatMap((f) => (obs.get(f)![joint] ? [castToPlane(P, obs.get(f)![joint]!.px, w, h, height)] : []))
+          .flatMap((f) => (obs.get(f)![joint] ? [onCourt(castToPlane(P, obs.get(f)![joint]!.px, w, h, height))] : []))
           .filter((s): s is Vec2 => !!s)
       let spots = cast(j, BODY.ankle * scale)
       // ankle hidden for the whole plant: the toe is within a foot's length of the spot

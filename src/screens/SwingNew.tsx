@@ -170,10 +170,10 @@ export function SwingNew({ again, onBusy }: { again: boolean; onBusy: (busy: boo
         moments: out.moments, metrics: out.metrics, coaching: out.coaching, ratings: {},
       })
       link(id, of)
-      const { frames, endedEarly } = out.track
+      const { frames, stops } = out.track
       log({
         review: id, seconds: Math.round((performance.now() - began) / 1000), noReplay: out.noReplay, lost: out.lost, quality: out.swing?.quality,
-        tracked: [frames[0].frame, frames[frames.length - 1].frame], endedEarly, courtPoints: out.court.length, armAgrees: out.armAgrees,
+        tracked: [frames[0].frame, frames[frames.length - 1].frame], stops, court: out.court, courtGuessed: out.courtGuessed, courtDropped: out.courtDropped, trackerOnly: out.trackerOnly, armAgrees: out.armAgrees,
       })
       return id
     }

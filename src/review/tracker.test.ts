@@ -82,6 +82,11 @@ describe('following the tapped player', () => {
     for (const f of track.frames) expect((f.px[11][0] + f.px[12][0]) / 2).toBeCloseTo(walk(f.frame)[0])
   })
 
+  it('carries on past someone as big whose feet are further up the court', async () => {
+    const track = await run(scene(40, [{ at: walk }, { at: (f) => [1000 - 8 * f, 430] }]), 10, walk(10))
+    expect(track.endedEarly).toBeUndefined()
+    for (const f of track.frames) expect((f.px[11][0] + f.px[12][0]) / 2).toBeCloseTo(walk(f.frame)[0])
+  })
   it('does not take the same person found twice for a crowd', async () => {
     const track = await run(scene(20, [{ at: walk }, { at: (f) => [walk(f)[0] + 6, 503] }]), 10, walk(10))
     expect(track.endedEarly).toBeUndefined()

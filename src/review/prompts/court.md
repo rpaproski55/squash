@@ -20,7 +20,9 @@ Rules:
 
 - Always the centre of the painted line, not its edge.
 - Read each point off the image where it is largest, on that image's own grid, to the nearest unit. Work out where it falls between two grid lines; do not round to a grid line.
-- Give at least 6 points if you can, spread out, with at least 2 on the floor from the short line back. More good points are better. A wrong point does more harm than a missing one: leave out any point hidden by a player, off the frame, or that you would have to guess.
+- Go down the whole list of names and give every point you can see, spread out. A view from behind the court usually shows 8 to 14 of them. At least 6 are needed, with at least 2 on the floor from the short line back.
+- Being a few units out is fine. Where a player hides a corner but both of its lines can be seen, give the place where the lines would meet. Leave out only points that are off the frame, or whose lines you cannot see.
+- Name each point once, from the image where it is largest. If you are not sure which corner is which, start from the front wall: the tin and its two bottom corners fix left and right.
 - Check your points against each other before you answer: lines that are straight on the court are straight in the picture.
 
 Reply with only this JSON:
