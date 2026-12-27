@@ -32,7 +32,7 @@ The owner's page shows the same definitions (`src/swing/positions.ts`); change b
 | ready | walking back from contact, the first pause before the move to **this** ball |
 | backswing | the last frame before the racquet pushes forward into the ball (owner, 2026-12-25). A loop that runs on into contact without stopping is already the forward swing |
 | contact | the ball is on the strings, or the nearest frame to it |
-| follow | the racquet stops moving away after the hit |
+| follow | the end of the swing: the hitting hand has come round in front of the body and has slowed down |
 | recovery | the front foot first leaves the floor on the step that carries the body back to the T; a follow-through step does not count |
 
 Mark a position `seen` only when you can name it to within 2 frames for

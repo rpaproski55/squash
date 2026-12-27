@@ -10,6 +10,8 @@ export const FEATURES = {
   levelSuggestion: false,
   /** The Levels tab in the tab bar. The #/levels route stays reachable from Progress so a level can still be picked. */
   levelsTab: false,
+  /** Reviewing a swing from a clip. Works only inside Claude; elsewhere the app says so. */
+  swingReview: true,
 } as const
 
 export type Features = { [K in keyof typeof FEATURES]: boolean }

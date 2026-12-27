@@ -74,6 +74,20 @@ describe('what is not measured says so', { timeout: 30_000 }, () => {
   })
 })
 
+describe('a foot marked out of reach', () => {
+  const s = synthetic({ angle: 'side', seed: 1, noiseCm: 0.5, hidden: 0 })
+  const contact = s.marks.events.contact.frame
+  const marks = structuredClone(s.marks)
+  // the front foot is said to stand a stride further on than any leg could go
+  for (const pass of marks.passes) for (const f of pass) if (f.frame > contact) for (const j of ['ankleL', 'toeL'] as const) if (f.joints[j].x !== undefined) f.joints[j].x! += 450
+
+  it('is refused when someone can correct it', () => expect(() => fitSwing(s.info, marks, 1.75)).toThrow(/out of the leg's reach/))
+  it('is brought in, with the legs faded, when nobody can', () => {
+    const swing = fitSwing(s.info, marks, 1.75, { pullFeet: true })
+    expect(swing.sure.filter((k) => k.t > 0.1).some((k) => k.sure.legs)).toBe(false)
+  })
+})
+
 describe('feet placed as the marking guide says', { timeout: 60_000 }, () => {
   it.each([1, 2, 3, 4])('never sinks the pelvis: side-on, seed %i', (seed) => {
     const s = synthetic({ angle: 'side', seed, noiseCm: 6, hidden: 0 })

@@ -1,8 +1,8 @@
 /** One mannequin on the court, drawn by the app's own renderer. */
 import { useCallback, useEffect, useRef } from 'react'
-import type { FrameState } from '../../../src/anim/render/types'
-import type { Camera, FigurePose } from '../../../src/anim/types'
-import { useStageCanvas } from '../../../src/ui/useStageCanvas'
+import type { FrameState } from '../anim/render/types'
+import type { Camera, FigurePose } from '../anim/types'
+import { useStageCanvas } from './useStageCanvas'
 
 interface Props {
   camera: Camera
@@ -11,7 +11,7 @@ interface Props {
   label: string
 }
 
-export function Stage({ camera, pose, unsure, label }: Props) {
+export function SwingStage({ camera, pose, unsure, label }: Props) {
   const latest = useRef<Props>({ camera, pose, unsure, label })
   latest.current = { camera, pose, unsure, label }
   const parts = useRef<ReturnType<typeof useStageCanvas> | null>(null)

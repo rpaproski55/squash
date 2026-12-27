@@ -5,3 +5,4 @@ dev-dist
 *.tsbuildinfo
 dist-page
 .video-test/
+.pose-model/

@@ -1,17 +1,25 @@
 import { motion } from 'motion/react'
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { LEVEL_IDS } from '../content/levels'
 import { getDrill, getSkill } from '../content/skills'
 import { useDrillResults, usePlayerLevel } from '../data/hooks'
 import { CourtStage } from '../ui/CourtStage'
 import { DrillProgress } from '../ui/DrillProgress'
 import { Icon } from '../ui/Icon'
-import { href } from '../ui/router'
+import { hashParams, href } from '../ui/router'
 
 export function SkillScreen({ id, onLog }: { id: string; onLog: (drillId: string) => void }) {
   const skill = getSkill(id)
   const [variant, setVariant] = useState(0)
   const [cue, setCue] = useState<number | undefined>()
+  // a swing review opens the lesson at the cue it is about
+  const [asked] = useState(() => (hashParams().has('cue') ? Number(hashParams().get('cue')) : null))
+  const askedRef = useRef<HTMLLIElement>(null)
+  useEffect(() => {
+    // after the screen has slid in, and the router has gone to the top
+    const timer = setTimeout(() => askedRef.current?.scrollIntoView({ block: 'center' }), 250)
+    return () => clearTimeout(timer)
+  }, [])
   const stageRef = useRef<HTMLDivElement>(null)
   const onCue = useCallback((c: number | undefined) => setCue(c), [])
   const drill = getDrill(skill?.drillIds[0] ?? '')
@@ -47,7 +55,7 @@ export function SkillScreen({ id, onLog }: { id: string; onLog: (drillId: string
           <h2 className="section-title">What to focus on</h2>
           <ol className="cue-list">
             {skill.cues.map((c, i) => (
-              <li key={c.title} className={`cue ${variant === 0 && cue === i ? 'active' : ''}`}>
+              <li key={c.title} ref={asked === i ? askedRef : undefined} className={`cue ${asked === i || (variant === 0 && cue === i) ? 'active' : ''}`}>
                 <span className="cue-num">{i + 1}</span>
                 <div><b>{c.title}</b><span>{c.detail}</span></div>
               </li>

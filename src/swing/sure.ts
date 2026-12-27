@@ -15,16 +15,18 @@ export const PART_JOINTS: Record<Part, Joint[]> = {
 
 /** Everything known about one joint on one marked frame, as seen from the clip's camera. */
 export interface JointCheck {
-  /** Both passes say 'seen'. */
+  /** Both passes say 'seen', or the only one that can. */
   seen: boolean
   passCm: number
   fitCm: number
+  /** Only one pass can see this joint, so there is no second look to agree with. */
+  singleSource?: boolean
 }
 
 export function partsSure(joint: (j: Joint) => JointCheck): Record<Part, boolean> {
   const ok = (j: Joint) => {
     const c = joint(j)
-    return c.seen && c.passCm <= PASS_AGREE_CM && c.fitCm <= FIT_AGREE_CM
+    return c.seen && (c.singleSource || c.passCm <= PASS_AGREE_CM) && c.fitCm <= FIT_AGREE_CM
   }
   return Object.fromEntries(PARTS.map((p) => [p, PART_JOINTS[p].every(ok)])) as Record<Part, boolean>
 }

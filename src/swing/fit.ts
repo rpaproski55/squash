@@ -3,13 +3,15 @@
  * camera, and write it as an ordinary FigureClip. The swing is not corrected
  * to look better: a late or cramped swing stays late or cramped.
  */
-import { makeProjector, type Projector } from '../anim/camera'
+import { makeProjector } from '../anim/camera'
+import { COURT } from '../anim/court'
 import { BODY } from '../anim/figure/body'
 import { footAt, placeFigure, solveChannels, solveFigure, type Channels } from '../anim/figure/solve'
 import { sampleArc, sampleTrack } from '../anim/tracks'
-import type { FigureClip, FigurePose, FigureTracks, Track, Vec2, Vec3 } from '../anim/types'
+import type { Camera, FigureClip, FigurePose, FigureTracks, Track, Vec2, Vec3 } from '../anim/types'
 import { V } from '../anim/vec'
 import { calibrate, median } from './calibrate'
+import { castToPlane } from './cast'
 import { solve } from './lsq'
 import { scalePose } from './scale'
 import { retimeStock } from './stock'
@@ -25,8 +27,12 @@ const MAX_STEPS = 12
 const MARK_SIGMA = 0.06
 /** Limits on lowering the pelvis so a foot can reach (mannequin metres), and the leg stretch that is an error. */
 const MAX_DROP = 0.3
+const PULL = 0.15
+const MAX_PULLS = 300
 const MIN_PELVIS = 0.4
 const MAX_STRETCH = 1.15
+/** How far the middle of the strings can look from the hand, cm. Nearer only when the racquet points at the camera. */
+const RACQUET_CM = [45, 75] as const
 
 /** Solved channels and the width of the prior on each. */
 const SCALARS = ['pelvisHeight', 'hipYaw', 'chestYaw', 'lean', 'toeL', 'toeR'] as const
@@ -69,23 +75,12 @@ export function jointOf(f: FigurePose, j: Joint): Vec3 {
   }
 }
 
-/** Where the line of sight through a pixel meets the plane z = height. Null if it does not. */
-function castToPlane(P: Projector, px: Vec2, w: number, h: number, height: number): Vec2 | null {
-  // toCam is a rotation about the camera, so its rows are the camera axes
-  const o = P.cam.pos
-  const axis = [0, 1, 2].map((i) => P.toCam(V.add(o, [i === 0 ? 1 : 0, i === 1 ? 1 : 0, i === 2 ? 1 : 0])))
-  const c: Vec3 = [(px[0] - w / 2) / P.focal, (h / 2 - px[1]) / P.focal, 1]
-  const d: Vec3 = [V.dot(axis[0], c), V.dot(axis[1], c), V.dot(axis[2], c)]
-  if (Math.abs(d[2]) < 1e-6) return null
-  const t = (height - o[2]) / d[2]
-  return t > 0 ? [o[0] + d[0] * t, o[1] + d[1] * t] : null
-}
-
 interface Averaged { px: Vec2; weight: number; seen: boolean; passes?: [Vec2, Vec2] }
 
 /** Step 1: average the two passes, in full-frame pixels. */
 export function averageMarks(marks: Marks): Map<number, Partial<Record<Joint, Averaged>>> {
   const crops = new Map(marks.crops.map((c) => [c.frame, c]))
+  const single = new Set(marks.singleSource)
   const out = new Map<number, Partial<Record<Joint, Averaged>>>()
   const byFrame = marks.passes.map((pass) => new Map(pass.map((m) => [m.frame, m])))
   const frames = [...new Set(marks.passes.flatMap((p) => p.map((m) => m.frame)))].sort((a, b) => a - b)
@@ -100,7 +95,7 @@ export function averageMarks(marks: Marks): Map<number, Partial<Record<Joint, Av
           ? [{ px: [crop.x + (m.x / 1000) * crop.size, crop.y + (m.y / 1000) * crop.size], seen: m.seen }]
           : [])
       if (!at.length) continue
-      const seen = at.length === 2 && at.every((a) => a.seen === 'seen')
+      const seen = (at.length === 2 || single.has(j)) && at.every((a) => a.seen === 'seen')
       joints[j] = {
         px: [at.reduce((s, a) => s + a.px[0], 0) / at.length, at.reduce((s, a) => s + a.px[1], 0) / at.length],
         weight: seen ? 1 : 0.4,
@@ -113,10 +108,14 @@ export function averageMarks(marks: Marks): Map<number, Partial<Record<Joint, Av
   return out
 }
 
-export function fitSwing(info: ClipInfo, marks: Marks, playerHeight: number): Swing {
+/**
+ * `pullFeet`: nobody is there to correct a mark, so a foot the leg cannot reach
+ * is brought in until it can. It then sits off its mark, which fades the legs.
+ */
+export function fitSwing(info: ClipInfo, marks: Marks, playerHeight: number, { pullFeet = false, guessed }: { pullFeet?: boolean; guessed?: Camera } = {}): Swing {
   validate(info, marks, playerHeight)
   const { width: w, height: h, frameTimes } = info
-  const { camera, errorPx } = calibrate(marks.court, info.angle, w, h)
+  const { camera, errorPx } = guessed ? { camera: guessed, errorPx: null } : calibrate(marks.court, info.angle, w, h)
   const P = makeProjector(camera, w, h)
   const scale = playerHeight / MANNEQUIN_HEIGHT
   const obs = averageMarks(marks)
@@ -139,7 +138,9 @@ export function fitSwing(info: ClipInfo, marks: Marks, playerHeight: number): Sw
   ) as Record<KeyPosition, { frame: number; t: number; sure: boolean }>
 
   // Step 3: feet first. Spots are on the floor in court space.
-  const castAnkle = (px: Vec2) => castToPlane(P, px, w, h, BODY.ankle * scale)
+  // a guessed camera can put a foot far off: nobody stands outside the court
+  const onCourt = (s: Vec2 | null): Vec2 | null => (s && guessed ? [Math.min(COURT.width, Math.max(0, s[0])), Math.min(COURT.length, Math.max(0, s[1]))] : s)
+  const castAnkle = (px: Vec2) => onCourt(castToPlane(P, px, w, h, BODY.ankle * scale))
   const footSpots = (foot: 'L' | 'R'): { t: number; spot: Vec2 }[] => {
     const j: Joint = foot === 'L' ? 'ankleL' : 'ankleR'
     const plants = marks.plants.filter((p) => p.foot === foot).sort((a, b) => a.from - b.from)
@@ -158,7 +159,7 @@ export function fitSwing(info: ClipInfo, marks: Marks, playerHeight: number): Sw
       const inside = frames.filter((f) => f >= p.from && f <= p.to)
       const cast = (joint: Joint, height: number) =>
         inside
-          .flatMap((f) => (obs.get(f)![joint] ? [castToPlane(P, obs.get(f)![joint]!.px, w, h, height)] : []))
+          .flatMap((f) => (obs.get(f)![joint] ? [onCourt(castToPlane(P, obs.get(f)![joint]!.px, w, h, height))] : []))
           .filter((s): s is Vec2 => !!s)
       let spots = cast(j, BODY.ankle * scale)
       // ankle hidden for the whole plant: the toe is within a foot's length of the spot
@@ -274,7 +275,17 @@ export function fitSwing(info: ClipInfo, marks: Marks, playerHeight: number): Sw
     tracks,
   }
 
-  reachFeet(figure)
+  const heights = figure.tracks.pelvisHeight.map((k) => k[1])
+  for (let tries = 0; ; tries++) {
+    try {
+      reachFeet(figure)
+      break
+    } catch (e) {
+      if (!pullFeet || !(e instanceof OutOfReach) || tries >= MAX_PULLS) throw e
+      figure.tracks.pelvisHeight.forEach((k, i) => (k[1] = heights[i]))
+      pullIn(figure, e.t)
+    }
+  }
 
   // Step 7 and the quality numbers, all as seen from the clip's camera.
   const passDiffs: number[] = []
@@ -287,7 +298,17 @@ export function fitSwing(info: ClipInfo, marks: Marks, playerHeight: number): Sw
       if (!m) return { seen: false, passCm: Infinity, fitCm: Infinity }
       const q = P.project(jointOf(posed, j))
       const cm = (a: Vec2, b: Vec2) => (Math.hypot(a[0] - b[0], a[1] - b[1]) / q.scale) * 100
-      return { seen: m.seen, passCm: m.passes ? cm(...m.passes) : Infinity, fitCm: cm([q.x, q.y], m.px) }
+      const fitCm = cm([q.x, q.y], m.px)
+      if (!marks.singleSource?.includes(j)) return { seen: m.seen, passCm: m.passes ? cm(...m.passes) : Infinity, fitCm }
+      let seen = m.seen
+      if (j === 'racquetHead' && seen) {
+        // nothing agrees with a lone mark, so it has to be a racquet's length from the hand
+        const hand = P.project(jointOf(posed, 'handR'))
+        const marked = joints.handR ? cm(joints.handR.px, m.px) : Infinity
+        const drawn = cm([hand.x, hand.y], [q.x, q.y])
+        seen = marked <= RACQUET_CM[1] && (marked >= RACQUET_CM[0] || drawn < RACQUET_CM[0])
+      }
+      return { seen, passCm: Infinity, fitCm, singleSource: true }
     }
     for (const j of JOINTS) {
       if (!joints[j]) continue
@@ -327,6 +348,25 @@ export function placeSwing(s: { figure: FigureClip; anchor: { x: number; y: numb
   return scalePose(placeFigure(solveFigure(s.figure, t), s.anchor), s.anchor, s.scale)
 }
 
+class OutOfReach extends Error {
+  constructor(readonly t: number) {
+    super(`A foot is out of the leg's reach ${t.toFixed(2)} s from contact. Check the plants and ankle marks there.`)
+  }
+}
+
+/** Moves the further foot's keys either side of t a little nearer to under the hips. */
+function pullIn(figure: FigureClip, t: number) {
+  const f = solveFigure(figure, t)
+  const left = f.legL.stretch > f.legR.stretch
+  const keys = left ? figure.tracks.footL : figure.tracks.footR
+  const { pelvis } = f
+  let i = 0
+  while (i < keys.length - 2 && keys[i + 1][0] <= t) i++
+  const away = (k: number) => Math.hypot(keys[k][1][0] - pelvis[0], keys[k][1][1] - pelvis[1])
+  const k = i + 1 < keys.length && away(i + 1) > away(i) ? i + 1 : i
+  keys[k][1] = [keys[k][1][0] + (pelvis[0] - keys[k][1][0]) * PULL, keys[k][1][1] + (pelvis[1] - keys[k][1][1]) * PULL]
+}
+
 /**
  * A foot can be mid-step between two marked frames, further out than the leg
  * can reach from the pelvis keyed there. Lower the pelvis on both sides until
@@ -352,7 +392,7 @@ function reachFeet(figure: FigureClip) {
     }
     if (pass === 20 || drop.every((d) => d <= 0)) {
       if (worst.stretch <= MAX_STRETCH) return
-      throw new Error(`A foot is out of the leg's reach ${worst.t.toFixed(2)} s from contact. Check the plants and ankle marks there.`)
+      throw new OutOfReach(worst.t)
     }
     keys.forEach((k, i) => {
       k[1] -= drop[i]

@@ -40,6 +40,16 @@ describe('plan', () => {
     for (let i = 1; i < frames.length; i++) expect(frameTimes[frames[i]] - frameTimes[frames[i - 1]]).toBeLessThanOrEqual(0.25 + 1e-6)
   })
 
+  it('keeps to a shorter window, without the positions outside it', () => {
+    const { frameTimes, events } = clip(30, [-0.8, -0.3, 0, 0.35, 0.9], 4.75)
+    const window = { before: 0.6, after: 0.5 }
+    const frames = pickFrames(events, frameTimes, window)
+    const [a, b] = windowFrames(events.contact.frame, frameTimes, window)
+    expect([frames[0], frames[frames.length - 1]]).toEqual([a, b])
+    expect(frames).not.toContain(events.ready.frame)
+    expect(frames).toContain(events.follow.frame)
+  })
+
   it('shuffles the second pass without losing a frame', () => {
     const items = Array.from({ length: 20 }, (_, i) => i)
     const out = shuffled(items, 7)
