@@ -1,13 +1,13 @@
-/** Cameras and poses for the page. */
-import type { Camera, FigurePose, Vec3 } from '../../../src/anim/types'
-import { placeSwing } from '../../../src/swing/fit'
-import { retimeStock } from '../../../src/swing/stock'
-import type { SwingDoc } from '../../../src/swing/types'
+/** Cameras and poses for the swing replay. */
+import type { Camera, FigurePose, Vec3 } from '../anim/types'
+import { placeSwing } from '../swing/fit'
+import { retimeStock } from '../swing/stock'
+import type { Swing, SwingDoc } from '../swing/types'
 
 export const VIEWS = ['Clip angle', 'Side', 'Behind', 'Front'] as const
 export type View = (typeof VIEWS)[number]
 
-export function cameraFor(swing: SwingDoc, view: View): Camera {
+export function cameraFor(swing: Swing, view: View): Camera {
   if (view === 'Clip angle') return swing.camera
   const [x, y] = placeSwing(swing, 0).pelvis
   const pos: Vec3 = view === 'Side' ? [x - 6, y, 1.5] : view === 'Behind' ? [x, y + 6, 1.5] : [x, y - 6, 1.5]

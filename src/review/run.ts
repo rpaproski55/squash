@@ -6,7 +6,7 @@ import type { PointId } from '../content/swingPoints'
 import { calibrate, passesCameraGate } from '../swing/calibrate'
 import { pickFrames } from '../swing/plan'
 import { unsureAt } from '../swing/sure'
-import { PARTS, type ClipInfo, type CourtMark, type Events, type KeyPosition, type Part, type Swing } from '../swing/types'
+import { PARTS, type ClipInfo, type CourtMark, type Events, type FrameMarks, type KeyPosition, type Part, type Swing } from '../swing/types'
 import type { Camera, Vec2 } from '../anim/types'
 import { combine } from './combine'
 import { fpsOf, type FrameSource, nearestFrame } from './frames'
@@ -16,7 +16,8 @@ import { measure, type Metrics } from './metrics'
 import { atFps, codeMoments, settle, toEvents, type CodeMoments, type Moments } from './moments'
 import type { CoachCtx, Coaching, Reader } from './reader'
 import { enforce } from './rules'
-import { follow, needContact, NotFoundError, type Detect, type Track } from './tracker'
+import { BadReplyError } from './validate'
+import { follow, needContact, NotFoundError, standIn, type Detect, type Track } from './tracker'
 
 /** The replay covers this much around contact. The rest of the track times the way back to the T. */
 export const REPLAY = { before: 1.3, after: 1.2 } as const
@@ -43,10 +44,12 @@ export interface ReviewInput {
 
 export interface ReviewResult {
   track: Track
-  /** Null when the court could not be read, or the swing could not be solved. */
+  /** Null when there is no replay; `noReplay` says why. */
   swing: Swing | null
-  /** Why there is no replay. */
-  noReplay?: 'court' | 'fit'
+  /** Why there is no replay. `lost`: the player could not be followed. `joints`: Claude's marks could not be used. */
+  noReplay?: 'lost' | 'court' | 'joints' | 'fit'
+  /** Numbers on how the player was lost, for a look back. */
+  lost?: { why: string; seen: object }
   court: CourtMark[]
   code: CodeMoments
   moments: Moments
@@ -65,6 +68,18 @@ export function fitInWorker(request: FitRequest): Promise<Swing> {
     worker.onerror = (e) => fail(new Error(e.message || 'The replay could not be built.'))
     worker.postMessage(request)
   }).finally(() => worker.terminate())
+}
+
+/** Asks once more when an answer could not be used. A lost connection or a usage limit is not asked again. */
+const twice = async <T>(ask: () => Promise<T>): Promise<T> =>
+  ask().catch((e: unknown) => {
+    if (e instanceof BadReplyError) return ask()
+    throw e
+  })
+/** An answer that could not be used costs the replay, not the review. */
+const orElse = <T>(value: T) => (e: unknown): T => {
+  if (e instanceof BadReplyError) return value
+  throw e
 }
 
 function cameraFrom(court: CourtMark[], src: FrameSource): Camera | null {
@@ -94,19 +109,40 @@ export function createReview(input: ReviewInput) {
       if (signal.aborted) throw new DOMException('Stopped', 'AbortError')
     }
     on({ step: 'following' })
-    const track = await once('track', () => follow(src, detect, tapped, input.tap, (done, of) => on({ step: 'following', done, of }), signal))
-    needContact(track, frameTimes, tapped)
+    // asked first, so Claude reads the court while this device follows the player
+    const view = input.court ? null : await once('view', () => courtImages(src, tapped))
+    live()
+    const courtRead = once('court', async () =>
+      input.court ?? (await reader.court(view!.images, { regions: view!.regions, width: src.width, height: src.height }).catch(orElse<CourtMark[]>([]))))
+    // its failure is dealt with below, with the other reading's
+    courtRead.catch(() => {})
+
+    // losing the player costs the replay, not the review: the stills still show the swing
+    let lost: ReviewResult['lost']
+    const reaches = (t: Track, contact: number) => {
+      try {
+        needContact(t, frameTimes, contact)
+      } catch (e) {
+        if (!(e instanceof NotFoundError)) throw e
+        lost ??= { why: e.why, seen: e.seen }
+      }
+    }
+    const track = await once('track', () =>
+      follow(src, detect, tapped, input.tap, (done, of) => on({ step: 'following', done, of }), signal).catch((e: unknown) => {
+        if (!(e instanceof NotFoundError)) throw e
+        lost = { why: e.why, seen: e.seen }
+        return standIn(input.tap, tapped, src.height)
+      }))
+    reaches(track, tapped)
     live()
 
     on({ step: 'reading' })
-    // one video, so the stills are taken in turn; Claude reads both sets at once
     const shown = sheetFrames(tapped, frameTimes, fps)
     const sheets = await once('sheets', () => momentSheets(src, track, shown, reader.maxImages))
-    const view = input.court ? null : await once('view', () => courtImages(src, tapped))
     live()
     const reads = await Promise.allSettled([
-      once('court', async () => input.court ?? (await reader.court(view!.images, { regions: view!.regions, width: src.width, height: src.height }))),
-      once('moments', () => reader.moments(sheets, { frames: shown, tapped, fps })),
+      courtRead,
+      once('moments', () => twice(() => reader.moments(sheets, { frames: shown, tapped, fps }))),
     ])
     live()
     for (const r of reads) if (r.status === 'rejected') throw r.reason
@@ -118,36 +154,44 @@ export function createReview(input: ReviewInput) {
     const camera = cameraFrom(court, src)
     const contact = moments.contact.frame
     const events = toEvents(moments, frameTimes.length)
-    if (!events) throw new NotFoundError('moments', { backswing: moments.backswing.frame, contact, follow: moments.follow.frame })
-    needContact(track, frameTimes, contact)
+    reaches(track, contact)
+    if (!events) lost ??= { why: 'moments', seen: { backswing: moments.backswing.frame, contact, follow: moments.follow.frame } }
 
-    // Claude marks only what the replay will show, and never past where the player was lost
-    const t = frameTimes[contact]
-    const planned = pickFrames(events, frameTimes, {
-      before: Math.min(REPLAY.before, t - frameTimes[track.frames[0].frame]),
-      after: Math.min(REPLAY.after, frameTimes[track.frames[track.frames.length - 1].frame] - t),
-    })
-    const crops = planned.map((f) => cropFor(track, f))
-    // without a court there is no replay, so only contact is needed
-    const wanted = camera ? crops : crops.filter((c) => c.frame === contact)
-    const claude = await once('joints', async () => {
-      const images: Blob[] = []
-      for (const c of wanted) images.push(await cropImage(src, c, true))
-      return reader.joints(images, { frames: wanted.map((c) => c.frame) })
-    })
-    live()
-
+    let claude: FrameMarks[] = []
+    let swing: Swing | null = null
+    let noReplay: ReviewResult['noReplay'] = lost ? 'lost' : camera ? undefined : 'court'
+    // nothing contradicts the arm when it was not followed; without a replay every point is a guess anyway
+    let armAgrees = true
     on({ step: 'building' })
-    const { marks, armAgrees } = combine({ id, court, events, track, claude, crops, fps, heightCm })
-    let noReplay: ReviewResult['noReplay'] = camera ? undefined : 'court'
-    const swing = camera
-      ? await once('swing', () => fit({ info: clipInfo(id, src, fps), marks, height: heightCm / 100 })).catch((e: unknown) => {
-          console.warn('No replay:', e)
-          noReplay = 'fit'
-          return null
-        })
-      : null
-    live()
+    if (events && !lost) {
+      // Claude marks only what the replay will show, and never past where the player was lost
+      const t = frameTimes[contact]
+      const planned = pickFrames(events, frameTimes, {
+        before: Math.min(REPLAY.before, t - frameTimes[track.frames[0].frame]),
+        after: Math.min(REPLAY.after, frameTimes[track.frames[track.frames.length - 1].frame] - t),
+      })
+      const crops = planned.map((f) => cropFor(track, f))
+      // without a court there is no replay, so only contact is needed
+      const wanted = camera ? crops : crops.filter((c) => c.frame === contact)
+      claude = await once('joints', async () => {
+        const images: Blob[] = []
+        for (const c of wanted) images.push(await cropImage(src, c, true))
+        return reader.joints(images, { frames: wanted.map((c) => c.frame) }).catch(orElse<FrameMarks[]>([]))
+      })
+      live()
+      if (claude.length) {
+        const made = combine({ id, court, events, track, claude, crops, fps, heightCm })
+        armAgrees = made.armAgrees
+        if (camera) {
+          swing = await once('swing', () => fit({ info: clipInfo(id, src, fps), marks: made.marks, height: heightCm / 100 })).catch((e: unknown) => {
+            console.warn('No replay:', e)
+            noReplay = 'fit'
+            return null
+          })
+        }
+      } else noReplay ??= 'joints'
+      live()
+    }
     const metrics = measure({
       track, frameTimes, fps, heightCm, contact, backswing: moments.backswing.frame,
       claude: claude.find((c) => c.frame === contact),
@@ -160,12 +204,12 @@ export function createReview(input: ReviewInput) {
       const raw = await once('coach', async () => {
         const images: Blob[] = []
         for (const f of ctx.frames) images.push(await cropImage(src, cropFor(track, f.frame), false))
-        return reader.coach(images, ctx)
+        return twice(() => reader.coach(images, ctx))
       })
       coaching = enforce(raw, { sureAt: swing && ((k) => sureParts(swing, k)), armAgrees, metrics, history: input.history ?? [] })
     }
     live()
-    return { track, swing, ...(noReplay && { noReplay }), court, code, moments, metrics, coaching, armAgrees }
+    return { track, swing, ...(noReplay && { noReplay }), ...(lost && { lost }), court, code, moments, metrics, coaching, armAgrees }
   }
   return { run }
 }

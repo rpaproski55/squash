@@ -6,6 +6,8 @@ import { DevSwing } from './screens/DevSwing'
 import { Levels } from './screens/Levels'
 import { Progress } from './screens/Progress'
 import { SkillScreen } from './screens/SkillScreen'
+import { SwingNew } from './screens/SwingNew'
+import { SwingReviewScreen } from './screens/SwingReview'
 import { Today } from './screens/Today'
 import { FEATURES } from './features'
 import { Filming } from './screens/Filming'
@@ -30,11 +32,13 @@ export function App() {
   if (first === 'skill' && second) screen = <SkillScreen id={second} onLog={setLogDrill} />
   else if (first === 'dev' && second === 'swing') screen = <DevSwing />
   else if (first === 'film') screen = <Filming />
+  else if (first === 'swing' && second === 'new') screen = <SwingNew />
+  else if (first === 'swing' && second) screen = <SwingReviewScreen id={second} onLog={setLogDrill} />
   else if (first === 'levels') screen = <Levels />
   else if (first === 'progress') screen = <Progress />
   else screen = <Today onLog={setLogDrill} onLogSession={logSession} />
 
-  const activeTab = first === 'skill' || first === 'film' ? '' : first === 'levels' && !FEATURES.levelsTab ? 'progress' : first
+  const activeTab = first === 'skill' || first === 'film' || first === 'swing' ? '' : first === 'levels' && !FEATURES.levelsTab ? 'progress' : first
 
   return (
     <MotionConfig reducedMotion="user">

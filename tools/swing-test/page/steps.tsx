@@ -5,10 +5,10 @@ import { POSITION_NAMES } from '../../../src/swing/positions'
 import { unsureAt } from '../../../src/swing/sure'
 import { KEY_POSITIONS, PARTS, type Judgement, type KeyPosition, type MineAnswer, type Part, type PickAnswer, type SwingDoc } from '../../../src/swing/types'
 import { fingerprint } from './fingerprint'
-import { Stage } from './Stage'
-import { cameraFor, stockPose, VIEWS, type View } from './swingView'
+import { SwingStage as Stage } from '../../../src/ui/SwingStage'
+import { cameraFor, stockPose, VIEWS, type View } from '../../../src/ui/swingView'
 import { wake } from '../../../src/review/openVideo'
-import { useFrameVideo, type Timeline } from './video'
+import { useFrameVideo, type Timeline } from '../../../src/ui/frameVideo'
 
 const PART_NAMES: Record<Part, string> = { head: 'Head', torso: 'Body', legs: 'Legs', offArm: 'Other arm', hitArm: 'Racquet arm', racquet: 'Racquet' }
 const SPEEDS: [number, string][] = [[1, '1×'], [0.5, '½×'], [0.25, '¼×']]

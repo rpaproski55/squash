@@ -196,6 +196,11 @@ export async function follow(
   }
 }
 
+/** Where to look when nobody could be followed: one body, about club-player size in the frame, at the tap. */
+export function standIn(tap: Vec2, tapFrame: number, height: number): Track {
+  return { frames: [{ frame: tapFrame, px: Array.from({ length: 33 }, (): Vec2 => [tap[0], tap[1]]), visibility: Array(33).fill(0) }], bodyPx: 0.45 * height }
+}
+
 /** The track must reach this far either side of contact, or there is nothing to review. */
 export const REACH_S = 0.35
 export function reachesContact(track: Track, frameTimes: number[], contact: number): boolean {

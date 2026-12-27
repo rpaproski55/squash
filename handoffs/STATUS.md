@@ -24,13 +24,15 @@ Design, Planning, Build, Review. Mapped from `docs/PRODUCT_BRIEF.md`:
 
 ## Features in progress
 - **swing-review, in the app**: design approved by the owner 2026-12-25
-  (`handoffs/swing-review/design-app.md`), after the owner accepted the swing
-  test at one pass and one miss. The owner chose to run the whole app as a
-  private page inside Claude first. Build steps 0 and 1 are built
-  (2026-12-26, `build-notes.md`, "In the app"). Step 0's gate passed 2026-12-27:
-  59 s a swing on the owner's phone, limit 90 s. Step 1's has not.
-  **Waits on the owner:** about 30 seconds of solo forehand drives from behind,
-  and three of them reviewed on the private page "Swing review check". No app screens before the bar passes.
+  (`handoffs/swing-review/design-app.md`). The owner chose to run the whole app
+  as a private page inside Claude first. Step 0's gate passed 2026-12-27: 59 s
+  of tracking on the owner's phone, limit 90 s. The same day the owner lifted
+  step 1's bar as a gate: ship something that gives an output, then refine.
+  A first version of steps 2 to 4 is built (`build-notes.md`, "First version in
+  the app"): pick, tap, review, rate, top point on Today, saved in the page.
+  **Next:** the owner reviews a swing on their phone; faults are read from the
+  page's `swingLogs`. **Left out so far:** habits and "film it again", the
+  Progress card, the cue in the drill sheet, moving a moment by hand, backhand.
 - **video-coaching**: spec approved 2026-12-04, then amended the same day:
   match logging, the level-change suggestion and the Levels tab are hidden
   and the home screen goes video-first (brief section 12).

@@ -55,9 +55,14 @@ export const coachPrompt = (c: CoachCtx) =>
     previousShape: c.previous ? `, "previous": {"id": "${c.previous}", "verdict": "${['better', 'same', 'cannot-tell'].join(' | ')}", "frame": 34}` : '',
   })
 
+const AT_ONCE = 3
 const many = async <T, R>(items: T[], size: number, call: (part: T[], from: number) => Promise<R[]>): Promise<R[]> => {
   const out: R[] = []
-  for (let i = 0; i < items.length; i += size) out.push(...(await call(items.slice(i, i + size), i)))
+  // a few at once: one by one is slow, and all together can run into a rate limit
+  for (let i = 0; i < items.length; i += size * AT_ONCE) {
+    const starts = Array.from({ length: AT_ONCE }, (_, k) => i + k * size).filter((from) => from < items.length)
+    out.push(...(await Promise.all(starts.map((from) => call(items.slice(from, from + size), from)))).flat())
+  }
   return out
 }
 
@@ -86,9 +91,10 @@ export function claudeReader(sample: Sample, maxImages: number, signal?: AbortSi
 }
 
 /** Null outside Claude, or where it cannot be shown pictures. */
-export async function openReader(signal?: AbortSignal): Promise<Reader | null> {
+export async function connect(): Promise<((signal: AbortSignal) => Reader) | null> {
   const claude = (globalThis as { claude?: { use(name: 'sample'): Promise<Sample | null> } }).claude
   const sample = (await claude?.use('sample').catch(() => null)) ?? null
   const limits = await sample?.limits().catch(() => null)
-  return sample && limits?.images ? claudeReader(sample, limits.images.maxCount, signal) : null
+  const most = limits?.images?.maxCount
+  return sample && most ? (signal) => claudeReader(sample, most, signal) : null
 }

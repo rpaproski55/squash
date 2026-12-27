@@ -44,6 +44,10 @@ Fable is no longer on the owner's plan; the thinking tier is the best model
   do not).
 - `src/data/`: Dexie database and `drillStats.ts` (typical = median of the
   last 5 sessions, level met, next target, trend), with tests.
+- `src/review/`: a swing review, from a clip and one tap to a replay and coaching.
+  Screens `SwingNew` and `SwingReview`. Works only inside Claude:
+  `node tools/build-claude-page.mjs` builds that page to `dist-page/`, and
+  `src/data/cloud.ts` copies scores and reviews to the page's database.
 - `docs/reference-ladder.html` is the original single-file page, kept as a
   reference only.
 

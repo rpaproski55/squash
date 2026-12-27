@@ -3,8 +3,8 @@ import { FEATURES } from '../features'
 import { DRILLS, getSkill } from '../content/skills'
 import { focusList, type FocusItem } from '../data/focus'
 import { summarise, type SideSummary } from '../data/drillStats'
-import { useAllDrillResults, useLevelSuggestion, useMatches, usePlayerLevel } from '../data/hooks'
-import type { DrillResult } from '../data/db'
+import { useAllDrillResults, useLevelSuggestion, useMatches, usePlayerLevel, useSwings } from '../data/hooks'
+import type { DrillResult, SwingReview } from '../data/db'
 import type { LevelId } from '../content/types'
 import type { LogMode } from '../ui/LogSheet'
 import { CourtStage } from '../ui/CourtStage'
@@ -12,16 +12,18 @@ import { Icon } from '../ui/Icon'
 import { href } from '../ui/router'
 
 /*
- * The home screen is video-first (docs/PRODUCT_BRIEF.md, section 12). Until
- * clip analysis ships it explains the feature and how to film, and keeps the
- * drill focus list underneath as "Practise meanwhile".
+ * The home screen is video-first (docs/PRODUCT_BRIEF.md, section 12): review a
+ * swing, then what the last review said, then the drill focus list.
  */
+const inClaude = FEATURES.swingReview && 'claude' in window
+
 export function Today({ onLog, onLogSession }: { onLog: (drillId: string) => void; onLogSession: (mode: LogMode) => void }) {
   const results = useAllDrillResults()
   const matches = useMatches()
   const [level] = usePlayerLevel()
   const items = focusList({ matches: FEATURES.matches ? matches : [], results, level, now: Date.now() })
   const { suggestion } = useLevelSuggestion()
+  const newest = useSwings()?.[0]
   const today = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })
 
   return (
@@ -38,15 +40,26 @@ export function Today({ onLog, onLogSession }: { onLog: (drillId: string) => voi
           <span className="tag hero-tag">In testing</span>
         </div>
         <div>
-          <h2 className="title-l">Analyse a clip</h2>
-          <p className="hero-line">Film a rally or a drill set. The app finds one to three things to work on, each tied to a moment in your clip.</p>
+          <h2 className="title-l">Review my swing</h2>
+          <p className="hero-line">Pick a clip of a forehand drive and tap yourself. You get a replay of your swing and what to work on.</p>
         </div>
-        <p className="hero-faint">Clip analysis is being tested on your clips first. Film them like this so they're ready.</p>
-        <a className="btn hero-btn" href={href('film')} style={{ textDecoration: 'none' }}>How to film</a>
+        {inClaude ? (
+          <div className="row" style={{ gap: 10 }}>
+            <a className="btn hero-btn" href={href('swing', 'new')} style={{ textDecoration: 'none' }}>Choose a clip</a>
+            <a className="btn hero-quiet" href={href('film')} style={{ textDecoration: 'none' }}>How to film</a>
+          </div>
+        ) : (
+          <>
+            <p className="hero-faint">Open the app in Claude to review a swing.</p>
+            <a className="btn hero-btn" href={href('film')} style={{ textDecoration: 'none' }}>How to film</a>
+          </>
+        )}
       </motion.section>
 
+      {FEATURES.swingReview && newest && <SwingCard review={newest} />}
+
       <section className="stack" style={{ gap: 4 }}>
-        <h2 className="section-title">Practise meanwhile</h2>
+        <h2 className="section-title">Practise</h2>
         <p className="faint">From your drill scores</p>
       </section>
 
@@ -84,6 +97,22 @@ export function Today({ onLog, onLogSession }: { onLog: (drillId: string) => voi
         </a>
       )}
     </div>
+  )
+}
+
+/** The last review's main point, unless the player said it was wrong. */
+function SwingCard({ review }: { review: SwingReview }) {
+  const point = review.coaching?.points.find((p) => review.ratings[p.id] !== 'wrong')
+  const day = new Date(review.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+  return (
+    <a className="card row" href={href('swing', review.id)} style={{ textDecoration: 'none' }}>
+      <div style={{ flex: 1 }}>
+        <span className="eyebrow" style={{ color: 'var(--accent)' }}>{point ? 'Work on this' : 'Last swing'}</span>
+        <h2 className="title-m">{point?.title ?? 'See your review'}</h2>
+        <p className="faint">From your swing on {day}</p>
+      </div>
+      <Icon name="chevron" />
+    </a>
   )
 }
 

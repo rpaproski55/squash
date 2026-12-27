@@ -224,3 +224,39 @@ body. Since then:
 - The video is shown once more before tracking, in case the iPhone dropped its picture.
 - `npm test`: 26 files, 258 tests passed; type check, build and `check.mjs` with a
   wrong tap first pass, in Chromium.
+
+## First version in the app (2026-12-27)
+
+The owner, after step 0: "we've tested enough", move on, and orient around
+"shipping something that works and produces an output and then fixing it along
+the way". So the automatic bar no longer holds up the screens.
+
+Built: `#/swing/new`, `#/swing/<id>`, the hero and "Work on this" on Today,
+saving, `tools/build-claude-page.mjs`, `FEATURES.swingReview` on.
+
+Different from the design:
+- **A review always ends in a result.** Losing the player, or marks from Claude
+  that cannot be used, costs the replay and not the review: the stills still get
+  coached, and every point is "A guess". The design stopped there.
+- An unusable reply for the moments or the coaching is asked for once more by itself.
+- Claude reads the court while the phone tracks, and up to three sets of joints at
+  once: with 4 images a call, one review is about 8 calls.
+- `src/data/{cloud,sync}.ts` have no outbox. Scores have the same key on every
+  device, and whatever is missing on either side is copied at start. A score
+  deleted on one device comes back if another still has it. Matches are not
+  copied (the feature is off).
+- "Work on this" is a card of its own, from the newest review. `focusList` is unchanged.
+- The page keeps `swingLogs`: device, how the clip opened, time taken, why there
+  was no replay. No picture and nothing private about the swing.
+- The step 0 and 1 check page is gone from the repo; the app takes its place.
+  `tools/swing-review/check.mjs` now goes through the app.
+
+Not built yet: habits, fixed and "film it again" (`data/swingPoints.ts`), the
+answer to last time's point, the Progress card, the cue in the drill sheet,
+"Move" for a moment.
+
+Checks: `npm test` 27 files, 266 tests passed. Type check, both builds and the
+swing test's end-to-end check pass. `check.mjs` in Chromium with kept replies:
+a full review with a replay, one with the tap on an empty corner (dark theme),
+and the browser's storage wiped in between. **Not tried:** an iPhone, or a real
+answer from Claude inside the page.

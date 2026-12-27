@@ -9,6 +9,7 @@ import type { FrameSource, Square } from './frames'
 import type { Reader } from './reader'
 import { createReview, type ReviewInput } from './run'
 import { trackFromSynthetic } from './testTrack'
+import { BadReplyError } from './validate'
 
 // no canvas here: the pictures are blank, and the reader below never looks at them
 vi.mock('./images', async (original) => ({
@@ -137,6 +138,39 @@ describe('a review', { timeout: 60_000 }, () => {
     expect(out.noReplay).toBe('court')
     expect(out.metrics).toMatchObject({ backToTs: null, knee: null })
     expect(out.coaching!.points[0]).toMatchObject({ id: 'finish-wrap', confidence: 'low' })
+  })
+
+  it('still gives findings, as guesses, when nobody is found at the tap', async () => {
+    const r = reader()
+    const out = await go(createReview({ ...input(r), detect: () => [] }))
+    expect(out).toMatchObject({ swing: null, noReplay: 'lost', lost: { why: 'nobody' }, metrics: { headCm: null, backToTs: null, knee: null } })
+    expect(out.coaching!.points[0]).toMatchObject({ id: 'finish-wrap', confidence: 'low' })
+    expect(r.joints).not.toHaveBeenCalled()
+  })
+
+  it('still gives findings when the player is lost right after the hit', async () => {
+    const w = world()
+    const { grab } = w.src
+    let now = 0
+    w.src.grab = (f, sq, out) => { now = f; return grab(f, sq, out) }
+    const whoever = w.detect
+    const out = await go(createReview({ ...input(reader(), w), detect: () => (now > contact - from + 3 ? [] : whoever()) }))
+    expect(out).toMatchObject({ swing: null, noReplay: 'lost', lost: { why: 'short' } })
+    expect(out.coaching!.points).toHaveLength(1)
+  })
+
+  it('gives up the replay, not the review, when the marks cannot be used', async () => {
+    const out = await go(createReview(input(reader({ joints: vi.fn(async () => { throw new BadReplyError('x') }) }))))
+    expect(out).toMatchObject({ swing: null, noReplay: 'joints' })
+    expect(out.coaching!.points).toHaveLength(1)
+  })
+
+  it('asks once more for an answer it could not use, and no more than that', async () => {
+    const coach = vi.fn(reader().coach).mockRejectedValueOnce(new BadReplyError('x'))
+    expect((await go(createReview(input(reader({ coach }))))).coaching).not.toBeNull()
+    const never = vi.fn(async () => { throw new BadReplyError('x') })
+    await expect(go(createReview(input(reader({ coach: never }))))).rejects.toThrow(BadReplyError)
+    expect(never).toHaveBeenCalledTimes(2)
   })
 
   it('gives no findings for another shot', async () => {
